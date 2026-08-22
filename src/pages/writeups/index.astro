@@ -13,8 +13,10 @@ const topics = [...new Set(posts.map((p) => p.topic))];
 ---
 
 <Base
-  title="Writeups — Priyanshu Kumar Verma"
-  description="Field notes from building GenAI and backend systems that had to work in production."
+  title="Writeups — Production GenAI & Backend Engineering Notes"
+  description="Field notes from building GenAI and backend systems that had to work in production: architecture decisions, failure modes and what I would do differently."
+  breadcrumbs={[['Writeups', '/writeups']]}
+  schema={[{ '@type': 'Blog', name: 'Writeups', description: writeupsMeta.lead }]}
 >
   <PageHeader eyebrow="Writeups" heading={writeupsMeta.heading} lead={writeupsMeta.lead}>
     {
@@ -33,9 +35,21 @@ const topics = [...new Set(posts.map((p) => p.topic))];
   <section class="mx-auto max-w-page px-6 py-16 md:px-10 md:py-24">
     {
       posts.length === 0 ? (
-        <p class="font-mono text-sm text-fg-subtle">
-          No writeups published yet. Check back shortly.
-        </p>
+        <div
+          data-reveal
+          class="rounded-xl border border-dashed border-border-strong bg-bg-subtle p-10 text-center"
+        >
+          <p class="font-mono text-sm text-fg-subtle">Nothing published yet</p>
+          <p class="mx-auto mt-3 max-w-md text-sm leading-[1.7] text-fg-muted">
+            {writeupsMeta.empty}
+          </p>
+          <a
+            href="/contact"
+            class="link-underline mt-5 inline-block font-mono text-xs text-accent-fg"
+          >
+            Ask me something &rarr;
+          </a>
+        </div>
       ) : (
         <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {posts.map((post, i) => (

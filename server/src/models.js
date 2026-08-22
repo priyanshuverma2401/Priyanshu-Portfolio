@@ -58,3 +58,25 @@ export const Post = model('Post', postSchema);
 export const Project = model('Project', projectSchema);
 export const Stat = model('Stat', statSchema);
 export const FileDoc = model('FileDoc', fileSchema);
+
+/**
+ * A call request submitted from /contact.
+ * `honeypot` is never persisted — it is checked and discarded at the route.
+ */
+const contactSchema = new Schema(
+  {
+    email: { type: String, required: true, trim: true, lowercase: true },
+    phone: { type: String, default: '', trim: true },
+    message: { type: String, default: '', trim: true },
+    status: {
+      type: String,
+      enum: ['new', 'read', 'replied', 'archived'],
+      default: 'new',
+      index: true,
+    },
+    userAgent: { type: String, default: '' },
+  },
+  { timestamps: true }
+);
+
+export const Contact = model('Contact', contactSchema);

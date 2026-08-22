@@ -12,8 +12,10 @@ const posts = (await getPosts('learn')).sort((a, b) => +new Date(b.date) - +new 
 ---
 
 <Base
-  title="Learn — Deep Dives on GenAI, Backend & Database Architecture"
-  description="Structured technical deep dives: RAG and MLOps pipelines, FastAPI system design, and database architecture. Full code and real trade-offs."
+  title="Learn — RAG, MLOps & Database Architecture Deep Dives"
+  description="Structured technical deep dives: RAG and MLOps pipelines end to end, FastAPI system design, and database architecture. Full code and real trade-offs."
+  breadcrumbs={[['Learn', '/learn']]}
+  schema={[{ '@type': 'Blog', name: 'Learn', description: learnMeta.lead }]}
 >
   <PageHeader
     eyebrow="Learn"
@@ -51,9 +53,15 @@ const posts = (await getPosts('learn')).sort((a, b) => +new Date(b.date) - +new 
     <div class="mt-12">
       {
         posts.length === 0 ? (
-          <p class="font-mono text-sm text-fg-subtle">
-            The first deep dive is in progress. Check back shortly.
-          </p>
+          <div
+            data-reveal
+            class="rounded-xl border border-dashed border-border-strong bg-bg p-10 text-center"
+          >
+            <p class="font-mono text-sm text-fg-subtle">Nothing published yet</p>
+            <p class="mx-auto mt-3 max-w-md text-sm leading-[1.7] text-fg-muted">
+              {learnMeta.empty}
+            </p>
+          </div>
         ) : (
           <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {posts.map((post, i) => (

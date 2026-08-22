@@ -14,8 +14,10 @@ const timeline = [...about.experience, ...about.education];
 ---
 
 <Base
-  title={`About — ${identity.name}`}
-  description="Software Development Engineer at LTIMindtree building production GenAI and backend systems on Azure."
+  title={`About ${identity.name} — Backend & GenAI Engineer, Bengaluru`}
+  description="Software Development Engineer at LTIMindtree building production GenAI and backend systems on Azure. B.Tech CSE silver medalist, GATE qualified twice. Experience, projects and full technical stack."
+  breadcrumbs={[['About', '/about']]}
+  ogType="profile"
 >
   <PageHeader eyebrow="About" heading={about.heading} lead={about.lead} />
 

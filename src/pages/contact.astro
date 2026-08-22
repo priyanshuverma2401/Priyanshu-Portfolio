@@ -1,67 +1,117 @@
 ---
 import Base from '../layouts/Base.astro';
 import PageHeader from '../components/PageHeader.astro';
-import { contact, identity } from '../data/site';
+import ContactForm from '../components/ContactForm.astro';
+import { contact, identity, seo } from '../data/site';
+
+const schema = [
+  {
+    '@type': 'ContactPage',
+    name: 'Contact Priyanshu Kumar Verma',
+    description: contact.lead,
+  },
+];
 ---
 
 <Base
-  title={`Contact — ${identity.name}`}
-  description="Get in touch about engineering roles, independent projects, or a system that needs to reach production."
+  title={`Contact — ${identity.name} | Book a 20-Minute Call`}
+  description="Book a 20-minute call with Priyanshu Kumar Verma about a GenAI, backend or Azure project, or an engineering role. Reply within one working day."
+  breadcrumbs={[['Contact', '/contact']]}
+  schema={schema}
 >
   <PageHeader eyebrow="Contact" heading={contact.heading} lead={contact.lead} />
 
   <section class="mx-auto max-w-page px-6 py-16 md:px-10 md:py-24">
-    <div class="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-16">
-      <!-- Direct channels -->
+    <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)] lg:gap-14">
       <div data-reveal>
-        <h2 class="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-fg-subtle">
-          Reach me directly
-        </h2>
-
-        <ul class="mt-6 divide-y divide-border border-y border-border">
-          {
-            [
-              { label: 'Email', value: identity.email, href: `mailto:${identity.email}` },
-              { label: 'Phone', value: identity.phone, href: `tel:${identity.phone.replace(/\s/g, '')}` },
-              ...identity.socials
-                .filter((s) => !s.href.startsWith('mailto:'))
-                .map((s) => ({ label: s.label, value: s.href.replace(/^https?:\/\//, ''), href: s.href })),
-            ].map((row) => (
-              <li>
-                <a
-                  href={row.href}
-                  target={row.href.startsWith('http') ? '_blank' : undefined}
-                  rel="noopener noreferrer"
-                  class="group flex items-center justify-between gap-4 py-5 transition-colors"
-                >
-                  <span class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-subtle">
-                    {row.label}
-                  </span>
-                  <span class="flex items-center gap-2 font-mono text-sm text-fg transition-colors group-hover:text-accent-fg">
-                    <span class="truncate">{row.value}</span>
-                    <span
-                      class="transition-transform duration-200 group-hover:translate-x-0.5"
-                      aria-hidden="true"
-                    >
-                      &rarr;
-                    </span>
-                  </span>
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-
-        <p class="mt-8 max-w-lg text-[0.9375rem] leading-[1.75] text-fg-muted">
-          Email is the fastest route and the one I check properly. Include what you are building
-          and the constraint you are stuck on — that is enough for me to give you a useful answer
-          rather than a scheduling link.
-        </p>
+        <ContactForm />
       </div>
 
-      <!-- What to write about -->
-      <aside data-reveal class="lg:sticky lg:top-24 lg:self-start">
-        <div class="rounded-xl border border-border bg-bg-subtle p-6">
+      <aside data-reveal class="space-y-6 lg:sticky lg:top-24 lg:self-start">
+        <!-- Direct channels -->
+        <div class="rounded-2xl border border-border bg-bg-subtle p-6">
+          <h2 class="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-fg-subtle">
+            Or reach me directly
+          </h2>
+
+          <ul class="mt-4 space-y-1">
+            <li>
+              <a
+                href={`mailto:${identity.email}`}
+                class="group flex flex-col gap-1 rounded-lg py-2.5 transition-colors"
+              >
+                <span class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-faint">
+                  Email
+                </span>
+                <span
+                  class="break-all font-mono text-[0.8125rem] text-fg transition-colors group-hover:text-accent-fg"
+                >
+                  {identity.email}
+                </span>
+              </a>
+            </li>
+            <li class="border-t border-border">
+              <a
+                href={identity.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group flex flex-col gap-1 rounded-lg py-2.5 transition-colors"
+              >
+                <span class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-faint">
+                  LinkedIn
+                </span>
+                <span
+                  class="flex items-center gap-1.5 font-mono text-[0.8125rem] text-fg transition-colors group-hover:text-accent-fg"
+                >
+                  Connect
+                  <span
+                    class="transition-transform duration-200 group-hover:translate-x-0.5"
+                    aria-hidden="true">&rarr;</span
+                  >
+                </span>
+              </a>
+            </li>
+            <li class="border-t border-border">
+              <a
+                href={identity.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group flex flex-col gap-1 rounded-lg py-2.5 transition-colors"
+              >
+                <span class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-faint">
+                  GitHub
+                </span>
+                <span
+                  class="flex items-center gap-1.5 font-mono text-[0.8125rem] text-fg transition-colors group-hover:text-accent-fg"
+                >
+                  View code
+                  <span
+                    class="transition-transform duration-200 group-hover:translate-x-0.5"
+                    aria-hidden="true">&rarr;</span
+                  >
+                </span>
+              </a>
+            </li>
+          </ul>
+
+          <div class="mt-5 grid gap-3 border-t border-border pt-5 sm:grid-cols-2 lg:grid-cols-1">
+            <div>
+              <p class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-faint">
+                Based in
+              </p>
+              <p class="mt-1 text-sm text-fg-muted">{identity.location}</p>
+            </div>
+            <div>
+              <p class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-faint">
+                Response time
+              </p>
+              <p class="mt-1 text-sm text-fg-muted">{contact.responseTime}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- What to write about -->
+        <div class="rounded-2xl border border-border bg-bg-subtle p-6">
           <h2 class="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-fg-subtle">
             Good reasons to write
           </h2>
@@ -78,24 +128,6 @@ import { contact, identity } from '../data/site';
               ))
             }
           </ul>
-
-          <div class="mt-6 border-t border-border pt-5">
-            <p class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-faint">
-              Based in
-            </p>
-            <p class="mt-1.5 text-sm text-fg-muted">{identity.location}</p>
-            <p class="mt-4 font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-faint">
-              Response time
-            </p>
-            <p class="mt-1.5 text-sm text-fg-muted">Within one working day</p>
-          </div>
-
-          <a
-            href={`mailto:${identity.email}`}
-            class="mt-6 flex h-10 items-center justify-center rounded-lg bg-fg px-4 font-mono text-[0.8125rem] font-medium text-bg transition-opacity hover:opacity-85"
-          >
-            Send an email
-          </a>
         </div>
       </aside>
     </div>

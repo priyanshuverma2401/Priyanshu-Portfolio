@@ -42,14 +42,19 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   const res = await fetch(`${API}${path}`, { ...init, headers });
 
-  if (res.status === 401) {
-    token.clear();
-    showLogin();
-    throw new Error('Session expired — sign in again.');
-  }
   if (!res.ok) {
     const detail = await res.json().catch(() => ({}));
-    throw new Error((detail as any).error || `Request failed (${res.status})`);
+    const message = (detail as any).error;
+
+    // A 401 on the login route means the credentials were wrong, not that a
+    // session lapsed — surface the server's own message instead of masking it.
+    if (res.status === 401 && !path.startsWith('/api/auth/login')) {
+      token.clear();
+      showLogin();
+      throw new Error(message || 'Session expired — sign in again.');
+    }
+
+    throw new Error(message || `Request failed (${res.status})`);
   }
   return res.status === 204 ? (null as T) : ((await res.json()) as T);
 }
@@ -63,7 +68,7 @@ function showLogin() {
 function showAdmin() {
   $('#login-view')!.classList.add('hidden');
   $('#admin-view')!.classList.remove('hidden');
-  openTab(location.hash.replace('#', '') || 'posts');
+  openTab(location.hash.replace('#', '') || 'messages');
   pingApi();
 }
 
@@ -108,6 +113,7 @@ $('#logout')?.addEventListener('click', () => {
 
 /* ── Tabs ──────────────────────────────────────────────────────── */
 const LOADERS: Record<string, () => void> = {
+  messages: loadMessages,
   posts: loadPosts,
   projects: loadProjects,
   stats: loadStats,
@@ -115,7 +121,7 @@ const LOADERS: Record<string, () => void> = {
 };
 
 function openTab(name: string) {
-  const tab = LOADERS[name] ? name : 'posts';
+  const tab = LOADERS[name] ? name : 'messages';
   $$('.admin-tab').forEach((btn) =>
     btn.setAttribute('aria-selected', String(btn.dataset.tab === tab))
   );
@@ -164,6 +170,52 @@ function escapeHtml(value: string) {
   return String(value).replace(/[&<>"']/g, (c) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!
   );
+}
+
+/* ── Messages (contact form submissions) ───────────────────────── */
+const STATUSES = ['new', 'read', 'replied', 'archived'] as const;
+
+function messageRow(m: any) {
+  const when = new Date(m.createdAt).toLocaleString('en-GB', {
+    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+  const isNew = m.status === 'new';
+
+  return `
+    <div class="rounded-xl border ${isNew ? 'border-accent/40' : 'border-border'} bg-surface p-5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+          <a href="mailto:${escapeHtml(m.email)}" class="font-mono text-sm text-accent-fg hover:underline">${escapeHtml(m.email)}</a>
+          <p class="mt-1 font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-fg-subtle">
+            ${when}${m.phone ? ' · ' + escapeHtml(m.phone) : ''}
+          </p>
+        </div>
+        <div class="flex shrink-0 items-center gap-2">
+          <select data-status data-id="${m._id}" class="rounded-lg border border-border bg-bg px-2 py-1 font-mono text-xs text-fg-muted">
+            ${STATUSES.map((st) => `<option value="${st}"${m.status === st ? ' selected' : ''}>${st}</option>`).join('')}
+          </select>
+          <button data-delete="message" data-id="${m._id}" class="rounded-lg border border-border px-3 py-1.5 font-mono text-xs text-red-400 transition-colors hover:border-red-500/50">Delete</button>
+        </div>
+      </div>
+      ${m.message ? `<p class="mt-4 whitespace-pre-wrap border-t border-border pt-4 text-sm leading-[1.7] text-fg-muted">${escapeHtml(m.message)}</p>` : ''}
+    </div>`;
+}
+
+async function loadMessages() {
+  const list = $('[data-list="message"]')!;
+  list.innerHTML = '<p class="font-mono text-xs text-fg-subtle">Loading…</p>';
+  try {
+    const messages = await api<any[]>('/api/contacts');
+    const unread = messages.filter((m) => m.status === 'new').length;
+    const tab = $('.admin-tab[data-tab="messages"]');
+    if (tab) tab.textContent = unread ? `messages (${unread})` : 'messages';
+
+    list.innerHTML = messages.length
+      ? messages.map(messageRow).join('')
+      : '<p class="font-mono text-xs text-fg-subtle">No call requests yet.</p>';
+  } catch (e) {
+    list.innerHTML = `<p class="font-mono text-xs text-red-400">${escapeHtml((e as Error).message)}</p>`;
+  }
 }
 
 /* ── Posts ─────────────────────────────────────────────────────── */
@@ -276,6 +328,12 @@ document.addEventListener('click', async (event) => {
     return;
   }
 
+  // Refresh
+  if (el.dataset.refresh) {
+    LOADERS[el.dataset.refresh]();
+    return;
+  }
+
   // Cancel
   if (el.hasAttribute('data-cancel')) {
     el.closest('form')?.classList.add('hidden');
@@ -313,15 +371,30 @@ document.addEventListener('click', async (event) => {
   // Delete
   if (el.dataset.delete) {
     const kind = el.dataset.delete;
-    const endpoint = { post: 'posts', project: 'projects', file: 'files' }[kind]!;
+    const endpoint = { post: 'posts', project: 'projects', file: 'files', message: 'contacts' }[kind]!;
     if (!confirm('Delete this permanently?')) return;
     try {
       await api(`/api/${endpoint}/${el.dataset.id}`, { method: 'DELETE' });
       toast('Deleted.');
-      LOADERS[endpoint]();
+      LOADERS[endpoint === 'contacts' ? 'messages' : endpoint]();
     } catch (e) {
       toast((e as Error).message, 'error');
     }
+  }
+});
+
+document.addEventListener('change', async (event) => {
+  const select = event.target as HTMLSelectElement;
+  if (!select.hasAttribute?.('data-status')) return;
+  try {
+    await api(`/api/contacts/${select.dataset.id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status: select.value }),
+    });
+    toast('Status updated.');
+    loadMessages();
+  } catch (e) {
+    toast((e as Error).message, 'error');
   }
 });
 

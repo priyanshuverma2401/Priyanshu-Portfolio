@@ -6,11 +6,12 @@ import multer from 'multer';
 import rateLimit from 'express-rate-limit';
 import { GridFSBucket, ObjectId } from 'mongodb';
 
-import { Post, Project, Stat, FileDoc } from './models.js';
-import { verifyCredentials, issueToken, requireAuth } from './auth.js';
+import { Post, Project, Stat, FileDoc, Contact } from './models.js';
+import { verifyCredentials, issueToken, requireAuth, authMode } from './auth.js';
 
 const PORT = process.env.PORT || 8080;
 const MONGODB_URI = process.env.MONGODB_URI;
+const DB_NAME = process.env.DB_NAME || 'priyanshu_verma';
 const MAX_UPLOAD_MB = Number(process.env.MAX_UPLOAD_MB || 15);
 
 if (!MONGODB_URI) throw new Error('MONGODB_URI is required.');
@@ -72,6 +73,7 @@ app.get('/api/health', (_req, res) =>
   res.json({
     ok: true,
     db: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+    database: mongoose.connection.db?.databaseName,
     uptime: Math.round(process.uptime()),
   })
 );
@@ -273,6 +275,77 @@ app.delete(
   })
 );
 
+/* ── Contacts (call requests from /contact) ────────────────────── */
+
+/* Public submissions get their own tighter budget than the general API. */
+const contactLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 8,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Too many requests. Please try again later, or email me directly.' },
+});
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+app.post(
+  '/api/contacts',
+  contactLimiter,
+  wrap(async (req, res) => {
+    const { email = '', phone = '', message = '', website } = req.body ?? {};
+
+    // Honeypot: a real person never fills a hidden field. Accept and drop,
+    // so the bot has no signal that it was caught.
+    if (website) return res.status(201).json({ ok: true });
+
+    const clean = String(email).trim().toLowerCase();
+    if (!EMAIL_RE.test(clean)) {
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
+    }
+    if (String(message).length > 5000) {
+      return res.status(400).json({ error: 'Message is too long (5000 characters max).' });
+    }
+
+    await Contact.create({
+      email: clean,
+      phone: String(phone).trim().slice(0, 40),
+      message: String(message).trim(),
+      userAgent: (req.get('user-agent') || '').slice(0, 300),
+    });
+
+    res.status(201).json({ ok: true });
+  })
+);
+
+app.get(
+  '/api/contacts',
+  requireAuth,
+  wrap(async (_req, res) => res.json(await Contact.find().sort({ createdAt: -1 }).lean()))
+);
+
+app.put(
+  '/api/contacts/:id',
+  requireAuth,
+  wrap(async (req, res) => {
+    const doc = await Contact.findByIdAndUpdate(
+      req.params.id,
+      { status: req.body?.status },
+      { new: true, runValidators: true }
+    );
+    if (!doc) return res.status(404).json({ error: 'Request not found.' });
+    res.json(doc);
+  })
+);
+
+app.delete(
+  '/api/contacts/:id',
+  requireAuth,
+  wrap(async (req, res) => {
+    await Contact.findByIdAndDelete(req.params.id);
+    res.status(204).end();
+  })
+);
+
 /* ── Errors ────────────────────────────────────────────────────── */
 app.use((err, _req, res, _next) => {
   if (err?.code === 'LIMIT_FILE_SIZE') {
@@ -289,7 +362,12 @@ app.use((err, _req, res, _next) => {
 });
 
 /* ── Boot ──────────────────────────────────────────────────────── */
-await mongoose.connect(MONGODB_URI);
-console.log('MongoDB connected');
+// dbName wins over whatever database is in the URI, so every collection
+// (posts, projects, stats, files, contacts) lives in one predictable place.
+await mongoose.connect(MONGODB_URI, { dbName: DB_NAME });
+console.log(`MongoDB connected → database "${mongoose.connection.db.databaseName}"`);
 
-app.listen(PORT, () => console.log(`API listening on :${PORT}`));
+app.listen(PORT, () => {
+  console.log(`API listening on :${PORT}`);
+  console.log(`Admin login: ${process.env.ADMIN_EMAIL} — via ${authMode}`);
+});

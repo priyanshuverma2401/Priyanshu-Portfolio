@@ -8,8 +8,8 @@
   },
   "scripts": {
     "start": "node src/index.js",
-    "dev": "node --watch src/index.js",
-    "hash": "node src/scripts/hash-password.js"
+    "dev": "node --watch --watch-path=./src --watch-path=./.env src/index.js",
+    "set-password": "node src/scripts/set-password.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

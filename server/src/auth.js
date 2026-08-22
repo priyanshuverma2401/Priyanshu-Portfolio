@@ -1,22 +1,50 @@
+import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 
+/**
+ * Admin credentials come straight from the environment.
+ *
+ * ADMIN_PASSWORD      — the password in plain text (simple, what most setups use)
+ * ADMIN_PASSWORD_HASH — optional bcrypt hash; if set it wins over ADMIN_PASSWORD
+ *
+ * The hash is only worth using if someone might read the env file without
+ * being able to act on it. Since that same file also holds MONGODB_URI and
+ * JWT_SECRET, plain text costs little in practice — keep the file out of git
+ * and treat it as a secret either way.
+ */
+
 const SECRET = process.env.JWT_SECRET;
-const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').toLowerCase();
-const ADMIN_HASH = process.env.ADMIN_PASSWORD_HASH || '';
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const ADMIN_HASH = (process.env.ADMIN_PASSWORD_HASH || '').trim();
 
 if (!SECRET) {
   throw new Error('JWT_SECRET is required. Generate one with: openssl rand -hex 32');
 }
-if (!ADMIN_EMAIL || !ADMIN_HASH) {
-  throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD_HASH are required. Run: npm run hash <password>');
+if (!ADMIN_EMAIL) {
+  throw new Error('ADMIN_EMAIL is required.');
+}
+if (!ADMIN_PASSWORD && !ADMIN_HASH) {
+  throw new Error('Set ADMIN_PASSWORD in server/.env (or ADMIN_PASSWORD_HASH for a bcrypt hash).');
+}
+
+/** Constant-time compare that does not leak length via early exit. */
+function safeEqual(a, b) {
+  const ha = crypto.createHash('sha256').update(String(a)).digest();
+  const hb = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(ha, hb);
 }
 
 export async function verifyCredentials(email = '', password = '') {
-  const emailMatches = email.trim().toLowerCase() === ADMIN_EMAIL;
-  // Always run bcrypt so a wrong email and a wrong password take the same
-  // amount of time — no user enumeration through response timing.
-  const passwordMatches = await bcrypt.compare(password, ADMIN_HASH);
+  const emailMatches = safeEqual(String(email).trim().toLowerCase(), ADMIN_EMAIL);
+
+  // Always evaluate the password, even when the email is wrong, so both
+  // failures take a similar amount of time.
+  const passwordMatches = ADMIN_HASH
+    ? await bcrypt.compare(password, ADMIN_HASH)
+    : safeEqual(password, ADMIN_PASSWORD);
+
   return emailMatches && passwordMatches;
 }
 
@@ -37,3 +65,6 @@ export function requireAuth(req, res, next) {
     res.status(401).json({ error: 'Session expired. Sign in again.' });
   }
 }
+
+/** Printed at boot so it is obvious which credential source is live. */
+export const authMode = ADMIN_HASH ? 'ADMIN_PASSWORD_HASH (bcrypt)' : 'ADMIN_PASSWORD (plain text)';

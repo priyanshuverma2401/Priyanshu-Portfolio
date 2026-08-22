@@ -5,7 +5,7 @@ import { getPost } from '../../lib/api';
 const { slug } = Astro.params;
 const post = slug ? await getPost(slug) : null;
 
-if (!post) return Astro.redirect('/writeups');
+if (!post || post.category !== 'writeups') return Astro.redirect('/writeups', 302);
 ---
 
-<PostView post={post} backHref="/writeups" backLabel="All writeups" />
+<PostView post={post} backHref="/writeups" backLabel="All writeups" sectionLabel="Writeups" />

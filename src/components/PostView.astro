@@ -9,19 +9,48 @@ interface Props {
   post: Post;
   backHref: string;
   backLabel: string;
+  sectionLabel: string;
 }
 
-const { post, backHref, backLabel } = Astro.props;
+const { post, backHref, backLabel, sectionLabel } = Astro.props;
+const origin = Astro.site?.origin ?? Astro.url.origin;
+
+const schema = [
+  {
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description: post.excerpt,
+    datePublished: post.date,
+    dateModified: post.updatedAt || post.date,
+    author: { '@id': `${origin}/#person` },
+    publisher: { '@id': `${origin}/#person` },
+    mainEntityOfPage: `${origin}/${post.category}/${post.slug}`,
+    articleSection: post.topic,
+    inLanguage: 'en',
+  },
+];
 ---
 
-<Base title={`${post.title} — ${identity.name}`} description={post.excerpt}>
+<Base
+  title={`${post.title} — ${identity.name}`}
+  description={post.excerpt}
+  ogType="article"
+  publishedTime={post.date}
+  modifiedTime={post.updatedAt || post.date}
+  breadcrumbs={[
+    [sectionLabel, backHref],
+    [post.title, `/${post.category}/${post.slug}`],
+  ]}
+  schema={schema}
+>
   <article class="mx-auto max-w-page px-6 py-14 md:px-10 md:py-20">
     <a
       href={backHref}
       class="group inline-flex items-center gap-1.5 font-mono text-xs text-fg-subtle transition-colors hover:text-fg"
     >
-      <span class="transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true"
-        >&larr;</span
+      <span
+        class="transition-transform duration-200 group-hover:-translate-x-0.5"
+        aria-hidden="true">&larr;</span
       >
       {backLabel}
     </a>
@@ -54,8 +83,7 @@ const { post, backHref, backLabel } = Astro.props;
       ) : (
         <div class="max-w-prose rounded-xl border border-border bg-bg-subtle p-6">
           <p class="font-mono text-sm text-fg-subtle">
-            This piece is still being written. The outline is locked and the full version lands
-            shortly.
+            This piece is still being written. The full version lands shortly.
           </p>
         </div>
       )
@@ -67,7 +95,7 @@ const { post, backHref, backLabel } = Astro.props;
       </p>
       <div class="mt-5 flex flex-wrap gap-3">
         <Button href={backHref} variant="secondary">More writing</Button>
-        <Button href="/contact" variant="primary">Get in touch</Button>
+        <Button href="/contact" variant="primary">Book a 20-min call</Button>
       </div>
     </footer>
   </article>

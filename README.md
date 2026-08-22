@@ -16,9 +16,9 @@ Development Engineer, backend architecture and applied GenAI.
 ```bash
 # 1. API  (needs a MongoDB connection string)
 cd server
-cp .env.example .env          # fill in MONGODB_URI, JWT_SECRET, admin creds
+cp .env.example .env          # fill in MONGODB_URI and JWT_SECRET
 npm install
-npm run hash -- "your-admin-password"   # paste the output into .env
+npm run set-password -- "your-admin-password"   # writes ADMIN_PASSWORD into .env
 npm run dev                   # → http://localhost:8080
 
 # 2. Frontend  (separate terminal)
@@ -40,21 +40,50 @@ want to use `/admin`.
 
 | Route | What it is |
 |---|---|
-| `/` | Hero, metrics, selected work, approach, capabilities, stack, latest writing |
+| `/` | Hero, the two-audience fork (hire me / hire me for a project), work, approach, capabilities, stack, latest writing |
 | `/about` | Long-form bio, experience timeline, achievements, full work archive, skills |
 | `/writeups` | Field notes from shipped systems |
 | `/learn` | Structured deep-dive tracks + all Learn articles |
-| `/services` | Independent engagements and the four-step process |
+| `/services` | **Freelance only** — offerings, engagement tiers, process, FAQ |
 | `/files` | Downloadable PDFs (résumé, writeups), grouped by category |
-| `/contact` | Direct channels |
+| `/contact` | Call-request form (stored in MongoDB) + email / LinkedIn / GitHub |
 | `/admin` | Password-protected control panel (`noindex`) |
+| `/sitemap.xml` | Generated per request, includes admin-published posts |
+| `/robots.txt` | Allows all, disallows `/admin`, points at the sitemap |
+
+---
+
+## Admin credentials
+
+`ADMIN_EMAIL` and `ADMIN_PASSWORD` in `server/.env`. To change the password:
+
+```bash
+cd server
+npm run set-password -- "new-password"
+```
+
+**The API reads env vars once, at startup.** `npm run dev` watches `.env` and
+restarts itself; under `npm start` you must restart it manually, or the old
+password keeps working and the new one is rejected.
+
+The boot log prints which credential source is live:
+
+```
+Admin login: you@example.com — via ADMIN_PASSWORD (plain text)
+```
+
+Setting `ADMIN_PASSWORD_HASH` to a bcrypt hash overrides `ADMIN_PASSWORD` if
+you prefer that in production. `set-password` deletes any existing hash so a
+stale one cannot silently keep the old password alive.
 
 ---
 
 ## The admin panel
 
-`/admin` → sign in with `ADMIN_EMAIL` and your password. Four tabs:
+`/admin` → sign in with `ADMIN_EMAIL` and your password. Five tabs:
 
+- **Messages** — call requests from the contact form, newest first. The tab
+  shows an unread count; set each one to read / replied / archived.
 - **Posts** — write, edit and delete writeups and Learn articles. Set
   `category` to route a post to `/writeups/…` or `/learn/…`. Save as a draft
   and it stays invisible to the public API until you publish.
@@ -89,6 +118,12 @@ backend makes the site slightly stale, never broken.
 Create a free M0 cluster, add a database user, and allow access from anywhere
 (`0.0.0.0/0`) so Render can reach it. Copy the connection string.
 
+All collections land in one database, named by `DB_NAME` (default
+`priyanshu_verma`). That value overrides whatever database appears in the URI,
+so the cluster stays tidy no matter what connection string you paste in.
+Collections created: `posts`, `projects`, `stats`, `filedocs`, `contacts`, plus
+`uploads.files` / `uploads.chunks` for GridFS.
+
 ### 2. API → Render
 Import the repo. [`render.yaml`](render.yaml) configures the service, or set it
 manually: **Root directory** `server`, **Build** `npm ci`, **Start** `npm start`.
@@ -100,8 +135,9 @@ Environment variables:
 | `MONGODB_URI` | Your Atlas connection string |
 | `JWT_SECRET` | `openssl rand -hex 32` |
 | `ADMIN_EMAIL` | Your email |
-| `ADMIN_PASSWORD_HASH` | Output of `npm run hash -- "password"` |
-| `CORS_ORIGINS` | `https://yourdomain.com,https://your-project.pages.dev` |
+| `ADMIN_PASSWORD` | Your admin password |
+| `DB_NAME` | `priyanshu_verma` |
+| `CORS_ORIGINS` | `https://yourdomain.com,https://your-project.workers.dev` |
 
 ### 3. Frontend → Cloudflare
 
@@ -153,10 +189,26 @@ watchdog in `Base.astro` un-hides everything after 2.5s.
 
 ---
 
+## SEO
+
+- Per-page `<title>`, meta description, canonical and Open Graph tags.
+- A JSON-LD `@graph` on every page cross-referencing `Person` and `WebSite`,
+  plus `BreadcrumbList` on inner pages, `BlogPosting` on articles,
+  `ProfessionalService` + `FAQPage` on `/services`, `ContactPage` on `/contact`.
+- `/sitemap.xml` is generated per request, so a post published from `/admin` is
+  in the sitemap immediately rather than at the next build.
+- `public/og.png` (1200×630) is the social preview card. Regenerate it if the
+  headline changes.
+- `/admin` is `noindex, nofollow` and disallowed in robots.txt.
+
+---
+
 ## Before you go live
 
-- [ ] Replace the placeholder GitHub / LinkedIn URLs in `identity.socials`
-- [ ] Confirm `identity.calendarUrl` or remove it
-- [ ] Set `PUBLIC_SITE_URL` to your real domain
-- [ ] Upload your résumé PDF via `/admin` → Files
-- [ ] Move the seeded posts in `defaultPosts` to real entries via `/admin`
+- [ ] **Replace the placeholder LinkedIn and GitHub URLs** in `identity`
+      ([`src/data/site.ts`](src/data/site.ts)) — these are guesses
+- [ ] Set `PUBLIC_SITE_URL` to your real domain (it feeds canonical, OG and the sitemap)
+- [ ] Upload your résumé PDF via `/admin` → Files, so `/files` and the
+      "Download résumé" links have something to serve
+- [ ] Publish a first writeup — `/writeups` currently shows an honest empty state
+- [ ] Submit the sitemap in Google Search Console

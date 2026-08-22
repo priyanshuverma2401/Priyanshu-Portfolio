@@ -1,0 +1,150 @@
+---
+import { apiBase } from '../lib/api';
+import { contact } from '../data/site';
+---
+
+<form
+  id="contact-form"
+  data-api={apiBase}
+  novalidate
+  class="rounded-2xl border border-border bg-bg-subtle p-6 md:p-8"
+>
+  <h2 class="text-xl font-semibold tracking-[-0.03em] text-fg">Request a call</h2>
+  <p class="mt-2 text-sm leading-[1.7] text-fg-muted">{contact.formNote}</p>
+
+  <div class="mt-7 space-y-5">
+    <label class="block">
+      <span class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-subtle">
+        Email <span class="text-accent-fg">*</span>
+      </span>
+      <input
+        id="cf-email"
+        name="email"
+        type="email"
+        required
+        autocomplete="email"
+        placeholder="you@company.com"
+        class="mt-2 h-11 w-full rounded-lg border border-border bg-bg px-3.5 text-sm text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-accent"
+      />
+    </label>
+
+    <label class="block">
+      <span class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-subtle">
+        Phone <span class="text-fg-faint">(optional)</span>
+      </span>
+      <input
+        id="cf-phone"
+        name="phone"
+        type="tel"
+        autocomplete="tel"
+        placeholder="+91 00000 00000"
+        class="mt-2 h-11 w-full rounded-lg border border-border bg-bg px-3.5 text-sm text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-accent"
+      />
+    </label>
+
+    <label class="block">
+      <span class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-subtle">
+        Message <span class="text-fg-faint">(optional)</span>
+      </span>
+      <textarea
+        id="cf-message"
+        name="message"
+        rows="5"
+        placeholder="What are you building, and what is in the way?"
+        class="mt-2 w-full resize-y rounded-lg border border-border bg-bg px-3.5 py-3 text-sm leading-relaxed text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-accent"
+      ></textarea>
+    </label>
+
+    {/* Honeypot — hidden from people, irresistible to bots. */}
+    <div class="absolute left-[-9999px]" aria-hidden="true">
+      <label>
+        Website
+        <input id="cf-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+      </label>
+    </div>
+  </div>
+
+  <button
+    id="cf-submit"
+    type="submit"
+    class="mt-7 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-fg px-5 font-mono text-[0.8125rem] font-medium text-bg transition-opacity duration-150 hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+  >
+    <span data-label>Book call</span>
+    <span class="transition-transform duration-200" aria-hidden="true">&rarr;</span>
+  </button>
+
+  <p
+    id="cf-status"
+    role="status"
+    aria-live="polite"
+    class="mt-4 hidden font-mono text-xs leading-5"
+  >
+  </p>
+</form>
+
+<script>
+  function bindContactForm() {
+    const form = document.getElementById('contact-form') as HTMLFormElement | null;
+    if (!form || form.hasAttribute('data-bound')) return;
+    form.setAttribute('data-bound', '');
+
+    const api = form.dataset.api ?? '';
+    const status = document.getElementById('cf-status')!;
+    const button = document.getElementById('cf-submit') as HTMLButtonElement;
+    const label = button.querySelector('[data-label]')!;
+
+    const show = (message: string, kind: 'ok' | 'error') => {
+      status.textContent = message;
+      status.className = `mt-4 font-mono text-xs leading-5 ${
+        kind === 'ok' ? 'text-success' : 'text-red-400'
+      }`;
+    };
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const email = (document.getElementById('cf-email') as HTMLInputElement).value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        show('Please enter a valid email address.', 'error');
+        return;
+      }
+
+      button.disabled = true;
+      label.textContent = 'Sending…';
+
+      const payload = {
+        email,
+        phone: (document.getElementById('cf-phone') as HTMLInputElement).value.trim(),
+        message: (document.getElementById('cf-message') as HTMLTextAreaElement).value.trim(),
+        website: (document.getElementById('cf-website') as HTMLInputElement).value,
+      };
+
+      try {
+        const res = await fetch(`${api}/api/contacts`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(20000),
+        });
+
+        if (res.ok) {
+          form.reset();
+          show('Request received. I will reply within one working day.', 'ok');
+          label.textContent = 'Sent';
+          return; // leave the button disabled so it cannot be double-submitted
+        }
+
+        const detail = await res.json().catch(() => ({}));
+        show((detail as any).error || 'Could not send. Please try again.', 'error');
+      } catch {
+        show('Could not reach the server. Please email me directly instead.', 'error');
+      }
+
+      button.disabled = false;
+      label.textContent = 'Book call';
+    });
+  }
+
+  bindContactForm();
+  document.addEventListener('astro:page-load', bindContactForm);
+</script>

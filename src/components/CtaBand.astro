@@ -1,13 +1,16 @@
 ---
 import Button from './ui/Button.astro';
-import { contact, identity } from '../data/site';
+import { identity } from '../data/site';
 
 interface Props {
   heading?: string;
   lead?: string;
 }
 
-const { heading = contact.heading, lead = contact.lead } = Astro.props;
+const {
+  heading = "Let's build something that lasts.",
+  lead = 'Whether it is a role, a defined project, or a system you have inherited and cannot untangle — twenty minutes is usually enough to know if I can help.',
+} = Astro.props;
 ---
 
 <section class="border-t border-border">
@@ -38,7 +41,7 @@ const { heading = contact.heading, lead = contact.lead } = Astro.props;
       </p>
 
       <div class="relative mt-8 flex flex-wrap items-center justify-center gap-3">
-        <Button href="/contact" variant="primary">Start a conversation</Button>
+        <Button href="/contact" variant="primary">Book a 20-min call</Button>
         <Button href={`mailto:${identity.email}`} variant="secondary" arrow={false}>
           {identity.email}
         </Button>

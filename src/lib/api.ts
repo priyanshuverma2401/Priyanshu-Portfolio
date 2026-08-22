@@ -2,12 +2,15 @@
  * API client for the Render-hosted backend.
  *
  * Render's free tier spins down after inactivity and can take ~50s to wake.
- * Every call is therefore time-boxed and falls back to the static content in
- * `src/data/site.ts`. A sleeping backend degrades the site to "slightly stale",
- * never to "broken".
+ * Every call is time-boxed and falls back to the static content in
+ * `src/data/site.ts`. A sleeping backend degrades the site to "slightly
+ * stale", never to "broken".
+ *
+ * Posts and files deliberately fall back to EMPTY, not to sample content —
+ * those sections should show real published work or an honest empty state.
  */
 
-import { defaultProjects, defaultStats, defaultPosts } from '../data/site';
+import { defaultProjects, defaultStats } from '../data/site';
 
 const API_BASE = (import.meta.env.PUBLIC_API_URL || 'http://localhost:8080').replace(/\/$/, '');
 const TIMEOUT_MS = Number(import.meta.env.PUBLIC_API_TIMEOUT ?? 3000);
@@ -41,6 +44,7 @@ export interface Post {
   readTime: string;
   date: string;
   published?: boolean;
+  updatedAt?: string;
 }
 
 export interface FileDoc {
@@ -53,7 +57,7 @@ export interface FileDoc {
   uploadedAt: string;
 }
 
-async function request<T>(path: string, fallback: T): Promise<T> {
+async function request<T>(path: string, fallback: T, useFallbackWhenEmpty = false): Promise<T> {
   try {
     const res = await fetch(`${API_BASE}${path}`, {
       headers: { accept: 'application/json' },
@@ -61,8 +65,7 @@ async function request<T>(path: string, fallback: T): Promise<T> {
     });
     if (!res.ok) return fallback;
     const data = (await res.json()) as T;
-    // An empty collection from a fresh database should still show content.
-    if (Array.isArray(data) && data.length === 0) return fallback;
+    if (useFallbackWhenEmpty && Array.isArray(data) && data.length === 0) return fallback;
     return data;
   } catch {
     // Timeout, cold start, network error, bad JSON — all handled the same way.
@@ -70,28 +73,47 @@ async function request<T>(path: string, fallback: T): Promise<T> {
   }
 }
 
+/** Résumé-derived projects stand in until the admin panel has its own. */
 export const getProjects = () =>
-  request<Project[]>('/api/projects', defaultProjects as unknown as Project[]);
+  request<Project[]>('/api/projects', defaultProjects as unknown as Project[], true);
 
-export const getStats = () => request<Stat[]>('/api/stats', defaultStats as unknown as Stat[]);
+export const getStats = () =>
+  request<Stat[]>('/api/stats', defaultStats as unknown as Stat[], true);
 
-export const getPosts = (category?: 'writeups' | 'learn') => {
-  const fallback = (category
-    ? defaultPosts.filter((p) => p.category === category)
-    : defaultPosts) as unknown as Post[];
-  return request<Post[]>(`/api/posts${category ? `?category=${category}` : ''}`, fallback);
-};
+/** Empty means empty: only genuinely published posts ever appear. */
+export const getPosts = (category?: 'writeups' | 'learn') =>
+  request<Post[]>(`/api/posts${category ? `?category=${category}` : ''}`, []);
 
-export const getPost = (slug: string) => {
-  const fallback = (defaultPosts.find((p) => p.slug === slug) ?? null) as Post | null;
-  return request<Post | null>(`/api/posts/${slug}`, fallback);
-};
+export const getPost = (slug: string) =>
+  request<Post | null>(`/api/posts/${encodeURIComponent(slug)}`, null);
 
 export const getFiles = () => request<FileDoc[]>('/api/files', []);
 
 export const fileDownloadUrl = (id: string) => `${API_BASE}/api/files/${id}/download`;
 
 export const apiBase = API_BASE;
+
+/** Submit a call request from /contact. Returns a user-facing error string. */
+export async function submitContact(payload: {
+  email: string;
+  phone?: string;
+  message?: string;
+  website?: string;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/contacts`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (res.ok) return { ok: true };
+    const detail = await res.json().catch(() => ({}));
+    return { ok: false, error: (detail as any).error || 'Could not send. Please try again.' };
+  } catch {
+    return { ok: false, error: 'Could not reach the server. Please email me directly.' };
+  }
+}
 
 export function formatBytes(bytes: number): string {
   if (!bytes) return '—';
