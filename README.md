@@ -139,36 +139,47 @@ Environment variables:
 | `DB_NAME` | `priyanshu_verma` |
 | `CORS_ORIGINS` | `https://yourdomain.com,https://your-project.workers.dev` |
 
-### 3. Frontend → Cloudflare
+### 3. Frontend → Cloudflare Workers
 
-The adapter targets **Workers with static assets** (Cloudflare's current model,
-which supersedes classic Pages). The build emits `dist/client` for assets and
-`dist/server` for the worker, plus a generated `wrangler.json`.
+> **Not Pages.** `@astrojs/cloudflare` v14 targets **Cloudflare Workers**, which
+> is what Cloudflare now recommends for new projects (Pages no longer gets new
+> features). The build emits `dist/client` for static assets and `dist/server`
+> for the worker, plus a generated `wrangler.json`. Workers Builds gives you the
+> same connect-a-repo-and-auto-deploy flow Pages had.
 
-Deploy from your machine:
+**Deploy from your machine:**
 
 ```bash
 npx wrangler login
 npm run deploy          # builds, then wrangler deploy
 ```
 
-Or connect the repo in the Cloudflare dashboard (Workers → Import a repository).
-Build command `npm run build`, deploy command
-`npx wrangler deploy -c dist/server/wrangler.json`.
+**Or connect the repo** in the Cloudflare dashboard → Workers & Pages →
+Create → Import a repository. Settings:
 
-Set these in the Worker's variables (and locally in `.env`):
-`PUBLIC_API_URL` (your Render URL, **no trailing slash**), `PUBLIC_SITE_URL`,
-and optionally `PUBLIC_API_TIMEOUT`.
+| Field | Value |
+|---|---|
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy -c dist/server/wrangler.json` |
 
-To preview the real worker runtime locally: `npm run cf:preview`.
+**Environment variables — these must be BUILD variables, not runtime secrets:**
 
-> Set `CORS_ORIGINS` on Render **after** you know your workers.dev URL,
-> otherwise the admin panel's browser requests will be blocked.
+| Key | Value |
+|---|---|
+| `PUBLIC_API_URL` | `https://your-api.onrender.com` (no trailing slash) |
+| `PUBLIC_SITE_URL` | `https://your-worker.workers.dev` or your domain |
 
-> Astro sessions are switched off in `astro.config.mjs` (`session: false`).
-> The site is stateless, and leaving them on would make the adapter demand a
-> Cloudflare KV namespace binding at deploy time. Turn it back on only if you
-> add something that needs server-side sessions.
+Astro inlines every `PUBLIC_*` variable into the bundle at build time. Setting
+them only as runtime secrets silently leaves the old value compiled in — the
+deployed site will keep calling `localhost:8080` and every page will fall back
+to static content. **Changing either value requires a rebuild, not just a
+redeploy.**
+
+Preview the real worker runtime locally with `npm run cf:preview`.
+
+> Astro sessions are switched off in `astro.config.mjs` (`session: false`). The
+> site is stateless, and leaving them on would make the adapter demand a
+> Cloudflare KV namespace binding at deploy time.
 
 ---
 

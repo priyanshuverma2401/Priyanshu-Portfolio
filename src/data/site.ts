@@ -21,10 +21,10 @@ export const identity = {
   phone: '+91 89358 44097',
   // ← Replace with your real profile URLs before launch.
   linkedin: 'https://www.linkedin.com/in/priyanshu-kumar-verma',
-  github: 'https://github.com/priyanshukumarverma',
+  github: 'https://github.com/priyanshuverma2401',
   socials: [
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/priyanshu-kumar-verma' },
-    { label: 'GitHub', href: 'https://github.com/priyanshukumarverma' },
+    { label: 'GitHub', href: 'https://github.com/priyanshuverma2401' },
     { label: 'Email', href: 'mailto:priyanshukumarv984@gmail.com' },
   ],
 } as const;
