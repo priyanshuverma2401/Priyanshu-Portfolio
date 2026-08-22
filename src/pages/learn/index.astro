@@ -1,0 +1,72 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import PostCard from '../../components/PostCard.astro';
+import Section from '../../components/ui/Section.astro';
+import SectionHead from '../../components/ui/SectionHead.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import { learnMeta } from '../../data/site';
+import { getPosts } from '../../lib/api';
+
+const posts = (await getPosts('learn')).sort((a, b) => +new Date(b.date) - +new Date(a.date));
+---
+
+<Base
+  title="Learn — Deep Dives on GenAI, Backend & Database Architecture"
+  description="Structured technical deep dives: RAG and MLOps pipelines, FastAPI system design, and database architecture. Full code and real trade-offs."
+>
+  <PageHeader
+    eyebrow="Learn"
+    heading="Deep dives, not summaries."
+    lead={learnMeta.lead}
+  />
+
+  <!-- Tracks -->
+  <Section tight>
+    <SectionHead index="01" eyebrow="Tracks" heading="Four lines of study." />
+    <ul class="mt-10 grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
+      {
+        learnMeta.tracks.map((track, i) => (
+          <li
+            data-reveal
+            data-reveal-index={i}
+            class="spotlight bg-bg p-6 transition-colors duration-200 hover:bg-surface-hover"
+          >
+            <p class="font-mono text-[0.6875rem] tracking-[0.1em] text-fg-faint">
+              {String(i + 1).padStart(2, '0')}
+            </p>
+            <h3 class="mt-3 text-[1.0625rem] font-medium tracking-[-0.02em] text-fg">
+              {track.name}
+            </h3>
+            <p class="mt-2 font-mono text-xs leading-[1.7] text-fg-subtle">{track.topics}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+
+  <!-- Articles -->
+  <Section band>
+    <SectionHead index="02" eyebrow="Articles" heading="Everything published so far." />
+    <div class="mt-12">
+      {
+        posts.length === 0 ? (
+          <p class="font-mono text-sm text-fg-subtle">
+            The first deep dive is in progress. Check back shortly.
+          </p>
+        ) : (
+          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {posts.map((post, i) => (
+              <PostCard post={post} index={i} />
+            ))}
+          </div>
+        )
+      }
+    </div>
+  </Section>
+
+  <CtaBand
+    heading="Want a topic covered?"
+    lead="If there is a system you are trying to build and cannot find a straight answer on, tell me — it may well become the next deep dive."
+  />
+</Base>

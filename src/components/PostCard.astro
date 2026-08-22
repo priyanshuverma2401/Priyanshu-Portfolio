@@ -1,0 +1,52 @@
+---
+import { formatDate } from '../lib/api';
+import type { Post } from '../lib/api';
+
+interface Props {
+  post: Post;
+  index?: number;
+  compact?: boolean;
+}
+
+const { post, index = 0, compact = false } = Astro.props;
+---
+
+<a
+  href={`/${post.category}/${post.slug}`}
+  data-reveal
+  data-reveal-index={index}
+  class:list={[
+    'spotlight group block rounded-xl border border-border bg-surface transition-colors duration-200 hover:border-border-strong',
+    compact ? 'p-5' : 'p-6',
+  ]}
+>
+  <p
+    class="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-subtle"
+  >
+    <span class="text-accent-fg">{post.topic}</span>
+    <span aria-hidden="true">&middot;</span>
+    <time datetime={post.date}>{formatDate(post.date)}</time>
+    <span aria-hidden="true">&middot;</span>
+    <span>{post.readTime}</span>
+  </p>
+
+  <h3
+    class:list={[
+      'mt-3 font-medium leading-snug tracking-[-0.02em] text-fg',
+      compact ? 'text-[0.9375rem]' : 'text-[1.0625rem]',
+    ]}
+  >
+    {post.title}
+  </h3>
+
+  <p class="mt-2 text-sm leading-[1.7] text-fg-muted">{post.excerpt}</p>
+
+  <span
+    class="mt-4 inline-flex items-center gap-1.5 font-mono text-xs text-fg-subtle transition-colors group-hover:text-fg"
+  >
+    Read
+    <span class="transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true"
+      >&rarr;</span
+    >
+  </span>
+</a>

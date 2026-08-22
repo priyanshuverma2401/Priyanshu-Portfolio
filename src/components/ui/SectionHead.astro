@@ -1,0 +1,36 @@
+---
+interface Props {
+  index?: string;
+  eyebrow: string;
+  heading: string;
+  lead?: string;
+  align?: 'left' | 'center';
+}
+
+const { index, eyebrow, heading, lead, align = 'left' } = Astro.props;
+---
+
+<div
+  data-reveal
+  class:list={['max-w-2xl', align === 'center' && 'mx-auto text-center']}
+>
+  <p
+    class:list={[
+      'flex items-center gap-3 font-mono text-[0.6875rem] font-medium uppercase tracking-[0.14em]',
+      align === 'center' && 'justify-center',
+    ]}
+  >
+    <span class="h-px w-6 shrink-0 bg-border-strong" aria-hidden="true"></span>
+    {index && <span class="text-fg-faint">{index} /</span>}
+    <span class="text-fg-subtle">{eyebrow}</span>
+  </p>
+
+  <h2
+    class="mt-5 text-[clamp(1.875rem,3.6vw,2.6rem)] font-semibold leading-[1.12] tracking-[-0.035em] text-fg"
+  >
+    {heading}
+  </h2>
+
+  {lead && <p class="mt-4 text-[1.0625rem] leading-[1.7] text-fg-muted">{lead}</p>}
+  <slot />
+</div>

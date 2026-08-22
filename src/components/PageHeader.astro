@@ -1,0 +1,49 @@
+---
+interface Props {
+  eyebrow: string;
+  heading: string;
+  lead?: string;
+}
+
+const { eyebrow, heading, lead } = Astro.props;
+---
+
+<section class="relative overflow-hidden border-b border-border">
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_60%_70%_at_30%_0%,#000_30%,transparent_100%)]"
+    style="background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 56px 56px;"
+  >
+  </div>
+
+  <div class="relative mx-auto max-w-page px-6 py-16 md:px-10 md:py-24">
+    <p
+      class="rise flex items-center gap-3 font-mono text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-fg-subtle"
+    >
+      <span class="h-px w-6 shrink-0 bg-border-strong" aria-hidden="true"></span>
+      {eyebrow}
+    </p>
+
+    <h1
+      class="rise mt-5 max-w-3xl text-[clamp(2.25rem,5.2vw,3.6rem)] font-semibold leading-[1.06] tracking-[-0.042em] text-fg"
+      style="--rise-delay: 70ms"
+    >
+      {heading}
+    </h1>
+
+    {
+      lead && (
+        <p
+          class="rise mt-5 max-w-2xl text-[1.0625rem] leading-[1.75] text-fg-muted md:text-lg"
+          style="--rise-delay: 140ms"
+        >
+          {lead}
+        </p>
+      )
+    }
+    <slot />
+  </div>
+</section>

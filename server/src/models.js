@@ -1,0 +1,60 @@
+import mongoose from 'mongoose';
+
+const { Schema, model } = mongoose;
+
+const postSchema = new Schema(
+  {
+    slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
+    title: { type: String, required: true, trim: true },
+    excerpt: { type: String, required: true, trim: true },
+    body: { type: String, default: '' },
+    category: { type: String, enum: ['writeups', 'learn'], default: 'writeups', index: true },
+    topic: { type: String, default: 'Engineering', trim: true },
+    readTime: { type: String, default: '10 min' },
+    date: { type: Date, default: Date.now },
+    published: { type: Boolean, default: true, index: true },
+  },
+  { timestamps: true }
+);
+
+const projectSchema = new Schema(
+  {
+    title: { type: String, required: true, trim: true },
+    impact: { type: String, required: true, trim: true },
+    stack: { type: [String], default: [] },
+    metric: { type: String, default: '' },
+    featured: { type: Boolean, default: true },
+    order: { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+
+const statSchema = new Schema(
+  {
+    value: { type: String, required: true },
+    suffix: { type: String, default: '' },
+    label: { type: String, required: true },
+    order: { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+
+/** Metadata for a PDF whose bytes live in GridFS. */
+const fileSchema = new Schema(
+  {
+    title: { type: String, required: true, trim: true },
+    description: { type: String, default: '' },
+    category: { type: String, default: 'Documents', trim: true },
+    filename: { type: String, required: true },
+    contentType: { type: String, default: 'application/pdf' },
+    size: { type: Number, required: true },
+    gridFsId: { type: Schema.Types.ObjectId, required: true },
+    uploadedAt: { type: Date, default: Date.now },
+  },
+  { timestamps: true }
+);
+
+export const Post = model('Post', postSchema);
+export const Project = model('Project', projectSchema);
+export const Stat = model('Stat', statSchema);
+export const FileDoc = model('FileDoc', fileSchema);

@@ -1,0 +1,150 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import PostCard from '../components/PostCard.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Section from '../components/ui/Section.astro';
+import SectionHead from '../components/ui/SectionHead.astro';
+import Button from '../components/ui/Button.astro';
+import StackTags from '../components/ui/StackTags.astro';
+import { about, services, skills } from '../data/site';
+import { getProjects, getPosts } from '../lib/api';
+
+const [projects, posts] = await Promise.all([getProjects(), getPosts()]);
+const featured = projects.filter((p) => p.featured !== false).slice(0, 4);
+const latest = [...posts]
+  .sort((a, b) => +new Date(b.date) - +new Date(a.date))
+  .slice(0, 3);
+---
+
+<Base>
+  <Hero />
+
+  <!-- ── Work ─────────────────────────────────────────────── -->
+  <Section id="work">
+    <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+      <SectionHead
+        index="01"
+        eyebrow="Selected Work"
+        heading="Systems in production, not slide decks."
+        lead="Each of these runs inside an enterprise today, serving real teams with real deadlines."
+      />
+      <div data-reveal class="shrink-0">
+        <Button href="/about#work" variant="secondary">All work</Button>
+      </div>
+    </div>
+
+    <div class="mt-12 grid gap-4 md:mt-14 md:grid-cols-2">
+      {featured.map((project, i) => <ProjectCard project={project} index={i} />)}
+    </div>
+  </Section>
+
+  <!-- ── Approach ─────────────────────────────────────────── -->
+  <Section band>
+    <div class="grid gap-12 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:gap-20">
+      <div class="lg:sticky lg:top-24 lg:self-start">
+        <SectionHead index="02" eyebrow="Approach" heading={about.heading} lead={about.lead} />
+        <div data-reveal class="mt-8">
+          <Button href="/about" variant="secondary">More about me</Button>
+        </div>
+      </div>
+
+      <ul class="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
+        {
+          about.principles.map((principle, i) => (
+            <li
+              data-reveal
+              data-reveal-index={i}
+              class="spotlight bg-bg-subtle p-6 transition-colors duration-200 hover:bg-surface-hover"
+            >
+              <p class="font-mono text-[0.6875rem] tracking-[0.1em] text-fg-faint">
+                {String(i + 1).padStart(2, '0')}
+              </p>
+              <h3 class="mt-3 text-[1.0625rem] font-medium tracking-[-0.02em] text-fg">
+                {principle.title}
+              </h3>
+              <p class="mt-2.5 text-sm leading-[1.7] text-fg-muted">{principle.body}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </Section>
+
+  <!-- ── Capabilities ─────────────────────────────────────── -->
+  <Section>
+    <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+      <SectionHead
+        index="03"
+        eyebrow="Capabilities"
+        heading="Backend, AI and cloud — owned end to end."
+        lead="Three layers that usually belong to three different people. Owning all of them is why the design decisions line up."
+      />
+      <div data-reveal class="shrink-0">
+        <Button href="/services" variant="secondary">Services & engagements</Button>
+      </div>
+    </div>
+
+    <div class="mt-12 grid gap-4 md:mt-14 md:grid-cols-2 lg:grid-cols-3">
+      {
+        services.items.slice(0, 6).map((item, i) => (
+          <article
+            data-reveal
+            data-reveal-index={i}
+            class="spotlight flex flex-col rounded-xl border border-border bg-surface p-6 transition-colors duration-200 hover:border-border-strong"
+          >
+            <h3 class="text-[1.0625rem] font-medium leading-snug tracking-[-0.02em] text-fg">
+              {item.title}
+            </h3>
+            <p class="mt-2.5 flex-1 text-sm leading-[1.7] text-fg-muted">{item.body}</p>
+            <div class="mt-5">
+              <StackTags items={item.stack} label={`${item.title} stack`} max={4} />
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </Section>
+
+  <!-- ── Stack ────────────────────────────────────────────── -->
+  <Section band tight>
+    <SectionHead index="04" eyebrow="Toolkit" heading="The stack I reach for." />
+    <dl class="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        skills.map((group, i) => (
+          <div data-reveal data-reveal-index={i}>
+            <dt class="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-fg-subtle">
+              {group.group}
+            </dt>
+            <dd class="mt-3">
+              <StackTags items={group.items} label={group.group} />
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+  </Section>
+
+  <!-- ── Writing ──────────────────────────────────────────── -->
+  <Section>
+    <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+      <SectionHead
+        index="05"
+        eyebrow="Writeups & Learn"
+        heading="I write the technical version down."
+        lead="Writeups are field notes from systems I shipped. Learn is the structured, hardcore deep-dive track — RAG pipelines, backend system design and database architecture, with full code and real trade-offs."
+      />
+      <div data-reveal class="flex shrink-0 flex-wrap gap-3">
+        <Button href="/writeups" variant="secondary">Writeups</Button>
+        <Button href="/learn" variant="secondary">Learn</Button>
+      </div>
+    </div>
+
+    <div class="mt-12 grid gap-4 md:mt-14 md:grid-cols-3">
+      {latest.map((post, i) => <PostCard post={post} index={i} />)}
+    </div>
+  </Section>
+
+  <CtaBand />
+</Base>

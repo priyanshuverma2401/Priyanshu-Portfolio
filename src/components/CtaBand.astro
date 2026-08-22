@@ -1,0 +1,48 @@
+---
+import Button from './ui/Button.astro';
+import { contact, identity } from '../data/site';
+
+interface Props {
+  heading?: string;
+  lead?: string;
+}
+
+const { heading = contact.heading, lead = contact.lead } = Astro.props;
+---
+
+<section class="border-t border-border">
+  <div class="mx-auto max-w-page px-6 py-20 md:px-10 md:py-28">
+    <div
+      data-reveal
+      class="relative overflow-hidden rounded-2xl border border-border bg-bg-subtle px-8 py-14 text-center md:px-12"
+    >
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent opacity-50"
+      >
+      </div>
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute left-1/2 top-0 h-[260px] w-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-[0.18] blur-[110px]"
+        style="background: radial-gradient(circle, rgb(var(--c-glow)) 0%, transparent 70%);"
+      >
+      </div>
+
+      <h2
+        class="relative text-[clamp(1.75rem,3.6vw,2.5rem)] font-semibold tracking-[-0.035em] text-fg"
+      >
+        {heading}
+      </h2>
+      <p class="relative mx-auto mt-4 max-w-xl text-[1.0625rem] leading-[1.7] text-fg-muted">
+        {lead}
+      </p>
+
+      <div class="relative mt-8 flex flex-wrap items-center justify-center gap-3">
+        <Button href="/contact" variant="primary">Start a conversation</Button>
+        <Button href={`mailto:${identity.email}`} variant="secondary" arrow={false}>
+          {identity.email}
+        </Button>
+      </div>
+    </div>
+  </div>
+</section>

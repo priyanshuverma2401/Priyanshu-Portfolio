@@ -1,0 +1,106 @@
+---
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource-variable/jetbrains-mono/wght.css';
+import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import { identity } from '../data/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  wide?: boolean;
+}
+
+const {
+  title = `${identity.name} — ${identity.role}`,
+  description = 'Backend architecture and applied GenAI. I build FastAPI services, RAG pipelines and Azure infrastructure that hold up under real production traffic.',
+} = Astro.props;
+
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={identity.name} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    {/* Resolve theme before first paint — no flash. */}
+    <script is:inline>
+      (function () {
+        try {
+          var stored = localStorage.getItem('theme');
+          var mode = stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+          var resolved =
+            mode === 'system'
+              ? window.matchMedia('(prefers-color-scheme: light)').matches
+                ? 'light'
+                : 'dark'
+              : mode;
+          document.documentElement.setAttribute('data-theme', resolved);
+          document.documentElement.setAttribute('data-theme-mode', mode);
+        } catch (e) {}
+
+        // Enable reveal animations only when scripting is live, and drop back
+        // to "everything visible" if the motion bundle never boots.
+        document.documentElement.classList.add('js');
+        setTimeout(function () {
+          if (!window.__motionReady) document.documentElement.classList.remove('js');
+        }, 2500);
+      })();
+    </script>
+
+    <script
+      type="application/ld+json"
+      is:inline
+      set:html={JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'Person',
+        name: identity.name,
+        jobTitle: identity.role,
+        worksFor: { '@type': 'Organization', name: identity.company },
+        email: `mailto:${identity.email}`,
+        address: { '@type': 'PostalAddress', addressLocality: identity.location },
+        knowsAbout: ['Backend Engineering', 'Generative AI', 'RAG', 'Azure', 'FastAPI', 'MLOps'],
+        sameAs: identity.socials.filter((s) => !s.href.startsWith('mailto:')).map((s) => s.href),
+      })}
+    />
+
+    <ClientRouter />
+  </head>
+
+  <body class="min-h-screen">
+    <a
+      href="#main"
+      class="sr-only rounded-lg border border-border bg-surface px-4 py-2 font-mono text-sm focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60]"
+    >
+      Skip to content
+    </a>
+
+    <Nav />
+    <main id="main"><slot /></main>
+    <Footer />
+
+    <script>
+      import '../scripts/motion';
+      (window as any).__motionReady = true;
+    </script>
+  </body>
+</html>

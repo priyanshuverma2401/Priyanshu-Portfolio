@@ -1,0 +1,53 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import PostCard from '../../components/PostCard.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import { writeupsMeta } from '../../data/site';
+import { getPosts } from '../../lib/api';
+
+const posts = (await getPosts('writeups')).sort(
+  (a, b) => +new Date(b.date) - +new Date(a.date)
+);
+const topics = [...new Set(posts.map((p) => p.topic))];
+---
+
+<Base
+  title="Writeups — Priyanshu Kumar Verma"
+  description="Field notes from building GenAI and backend systems that had to work in production."
+>
+  <PageHeader eyebrow="Writeups" heading={writeupsMeta.heading} lead={writeupsMeta.lead}>
+    {
+      topics.length > 0 && (
+        <ul class="rise mt-7 flex flex-wrap gap-1.5" style="--rise-delay: 200ms">
+          {topics.map((topic) => (
+            <li class="rounded-md border border-border bg-bg/40 px-2 py-[3px] font-mono text-[0.7rem] text-fg-subtle">
+              {topic}
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </PageHeader>
+
+  <section class="mx-auto max-w-page px-6 py-16 md:px-10 md:py-24">
+    {
+      posts.length === 0 ? (
+        <p class="font-mono text-sm text-fg-subtle">
+          No writeups published yet. Check back shortly.
+        </p>
+      ) : (
+        <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {posts.map((post, i) => (
+            <PostCard post={post} index={i} />
+          ))}
+        </div>
+      )
+    }
+  </section>
+
+  <CtaBand
+    heading="Working on something similar?"
+    lead="If one of these matches a problem you are staring at, I am happy to compare notes."
+  />
+</Base>

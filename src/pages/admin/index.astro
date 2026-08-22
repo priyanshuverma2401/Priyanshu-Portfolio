@@ -1,0 +1,340 @@
+---
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource-variable/jetbrains-mono/wght.css';
+import '../../styles/global.css';
+import { apiBase } from '../../lib/api';
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Admin — Priyanshu Kumar Verma</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      try {
+        var s = localStorage.getItem('theme');
+        var m = s === 'light' || s === 'dark' ? s : 'dark';
+        document.documentElement.setAttribute('data-theme', m);
+      } catch (e) {}
+    </script>
+  </head>
+
+  <body class="min-h-screen">
+    <div id="api-base" data-api={apiBase} hidden></div>
+
+    <!-- ─────────────── LOGIN ─────────────── -->
+    <div id="login-view" class="grid min-h-screen place-items-center px-6">
+      <form
+        id="login-form"
+        class="w-full max-w-sm rounded-2xl border border-border bg-bg-subtle p-8"
+        novalidate
+      >
+        <p class="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-fg-subtle">
+          Admin access
+        </p>
+        <h1 class="mt-4 text-2xl font-semibold tracking-[-0.03em] text-fg">Sign in</h1>
+        <p class="mt-2 text-sm leading-relaxed text-fg-muted">
+          Manage writeups, projects, metrics and files.
+        </p>
+
+        <label class="mt-7 block">
+          <span class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-subtle"
+            >Email</span
+          >
+          <input
+            id="login-email"
+            type="email"
+            autocomplete="username"
+            required
+            class="mt-2 h-10 w-full rounded-lg border border-border bg-bg px-3 font-mono text-sm text-fg outline-none transition-colors focus:border-accent"
+          />
+        </label>
+
+        <label class="mt-4 block">
+          <span class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-subtle"
+            >Password</span
+          >
+          <input
+            id="login-password"
+            type="password"
+            autocomplete="current-password"
+            required
+            class="mt-2 h-10 w-full rounded-lg border border-border bg-bg px-3 font-mono text-sm text-fg outline-none transition-colors focus:border-accent"
+          />
+        </label>
+
+        <button
+          type="submit"
+          class="mt-6 h-10 w-full rounded-lg bg-fg font-mono text-[0.8125rem] font-medium text-bg transition-opacity hover:opacity-85"
+        >
+          Sign in
+        </button>
+
+        <p id="login-error" class="mt-4 hidden font-mono text-xs text-red-400"></p>
+        <a href="/" class="mt-6 block text-center font-mono text-xs text-fg-subtle hover:text-fg">
+          &larr; Back to site
+        </a>
+      </form>
+    </div>
+
+    <!-- ─────────────── DASHBOARD ─────────────── -->
+    <div id="admin-view" class="hidden">
+      <header class="sticky top-0 z-40 border-b border-border bg-bg/80 backdrop-blur-xl">
+        <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-6">
+          <div class="flex items-center gap-3">
+            <span
+              class="grid h-7 w-7 place-items-center rounded-md border border-border bg-surface font-mono text-[0.6875rem] text-fg-muted"
+              >PV</span
+            >
+            <span class="font-mono text-sm text-fg">admin</span>
+            <span
+              id="api-status"
+              class="hidden rounded-md border border-border px-2 py-0.5 font-mono text-[0.65rem] text-fg-subtle sm:inline-block"
+            ></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <a
+              href="/"
+              class="rounded-lg px-3 py-1.5 font-mono text-xs text-fg-subtle transition-colors hover:text-fg"
+              >View site</a
+            >
+            <button
+              id="logout"
+              class="rounded-lg border border-border px-3 py-1.5 font-mono text-xs text-fg-muted transition-colors hover:border-border-strong hover:text-fg"
+              >Sign out</button
+            >
+          </div>
+        </div>
+
+        <nav class="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-6 pb-2">
+          {
+            ['posts', 'projects', 'stats', 'files'].map((tab) => (
+              <button
+                data-tab={tab}
+                class="admin-tab shrink-0 rounded-lg px-3 py-1.5 font-mono text-[0.8125rem] capitalize text-fg-subtle transition-colors hover:bg-surface hover:text-fg"
+              >
+                {tab}
+              </button>
+            ))
+          }
+        </nav>
+      </header>
+
+      <main class="mx-auto max-w-6xl px-6 py-10">
+        <div id="toast" class="fixed bottom-6 right-6 z-50 hidden max-w-sm"></div>
+
+        <!-- POSTS -->
+        <section data-panel="posts" class="admin-panel hidden">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 class="text-xl font-semibold tracking-[-0.03em] text-fg">Writeups & Learn</h2>
+              <p class="mt-1 text-sm text-fg-muted">
+                Posts are routed by category: <code class="font-mono text-fg-subtle">/writeups</code
+                > or <code class="font-mono text-fg-subtle">/learn</code>.
+              </p>
+            </div>
+            <button data-new="post" class="btn-primary">New post</button>
+          </div>
+
+          <form data-form="post" class="mt-6 hidden rounded-xl border border-border bg-bg-subtle p-6">
+            <input type="hidden" name="_id" />
+            <div class="grid gap-4 sm:grid-cols-2">
+              <label class="field sm:col-span-2"
+                ><span>Title</span><input name="title" required /></label
+              >
+              <label class="field"
+                ><span>Slug (URL)</span><input name="slug" required placeholder="my-post" /></label
+              >
+              <label class="field"
+                ><span>Category</span>
+                <select name="category">
+                  <option value="writeups">writeups</option>
+                  <option value="learn">learn</option>
+                </select>
+              </label>
+              <label class="field"><span>Topic</span><input name="topic" placeholder="GenAI" /></label>
+              <label class="field"
+                ><span>Read time</span><input name="readTime" placeholder="12 min" /></label
+              >
+              <label class="field"><span>Date</span><input name="date" type="date" /></label>
+              <label class="field">
+                <span>Published</span>
+                <select name="published">
+                  <option value="true">Published</option>
+                  <option value="false">Draft</option>
+                </select>
+              </label>
+              <label class="field sm:col-span-2"
+                ><span>Excerpt</span><textarea name="excerpt" rows="2" required></textarea></label
+              >
+              <label class="field sm:col-span-2">
+                <span>Body (HTML or plain paragraphs)</span>
+                <textarea name="body" rows="14" class="font-mono"></textarea>
+              </label>
+            </div>
+            <div class="mt-5 flex gap-3">
+              <button type="submit" class="btn-primary">Save post</button>
+              <button type="button" data-cancel class="btn-ghost">Cancel</button>
+            </div>
+          </form>
+
+          <div data-list="post" class="mt-6 space-y-2"></div>
+        </section>
+
+        <!-- PROJECTS -->
+        <section data-panel="projects" class="admin-panel hidden">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 class="text-xl font-semibold tracking-[-0.03em] text-fg">Projects</h2>
+              <p class="mt-1 text-sm text-fg-muted">
+                Featured projects appear on the homepage; all of them appear on /about.
+              </p>
+            </div>
+            <button data-new="project" class="btn-primary">New project</button>
+          </div>
+
+          <form data-form="project" class="mt-6 hidden rounded-xl border border-border bg-bg-subtle p-6">
+            <input type="hidden" name="_id" />
+            <div class="grid gap-4 sm:grid-cols-2">
+              <label class="field sm:col-span-2"
+                ><span>Title</span><input name="title" required /></label
+              >
+              <label class="field sm:col-span-2"
+                ><span>Impact (plain English result)</span
+                ><textarea name="impact" rows="4" required></textarea></label
+              >
+              <label class="field sm:col-span-2"
+                ><span>Tech stack (comma separated)</span
+                ><input name="stack" placeholder="Python, FastAPI, Azure" /></label
+              >
+              <label class="field"
+                ><span>Metric badge</span><input name="metric" placeholder="90% less research time" /></label
+              >
+              <label class="field">
+                <span>Featured</span>
+                <select name="featured">
+                  <option value="true">Featured</option>
+                  <option value="false">Archive only</option>
+                </select>
+              </label>
+              <label class="field"><span>Order</span><input name="order" type="number" value="0" /></label>
+            </div>
+            <div class="mt-5 flex gap-3">
+              <button type="submit" class="btn-primary">Save project</button>
+              <button type="button" data-cancel class="btn-ghost">Cancel</button>
+            </div>
+          </form>
+
+          <div data-list="project" class="mt-6 space-y-2"></div>
+        </section>
+
+        <!-- STATS -->
+        <section data-panel="stats" class="admin-panel hidden">
+          <h2 class="text-xl font-semibold tracking-[-0.03em] text-fg">Homepage metrics</h2>
+          <p class="mt-1 text-sm text-fg-muted">
+            The four counters in the hero. Numeric values animate on scroll.
+          </p>
+
+          <form data-form="stats" class="mt-6 rounded-xl border border-border bg-bg-subtle p-6">
+            <div data-stats-rows class="space-y-4"></div>
+            <div class="mt-5 flex gap-3">
+              <button type="submit" class="btn-primary">Save metrics</button>
+              <button type="button" data-add-stat class="btn-ghost">Add row</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- FILES -->
+        <section data-panel="files" class="admin-panel hidden">
+          <h2 class="text-xl font-semibold tracking-[-0.03em] text-fg">Files</h2>
+          <p class="mt-1 text-sm text-fg-muted">
+            PDFs shown on /files. Stored in MongoDB GridFS — max 15 MB each.
+          </p>
+
+          <form data-form="file" class="mt-6 rounded-xl border border-border bg-bg-subtle p-6">
+            <div class="grid gap-4 sm:grid-cols-2">
+              <label class="field"><span>Title</span><input name="title" required /></label>
+              <label class="field"
+                ><span>Category</span><input name="category" placeholder="Résumé" /></label
+              >
+              <label class="field sm:col-span-2"
+                ><span>Description</span><textarea name="description" rows="2"></textarea></label
+              >
+              <label class="field sm:col-span-2">
+                <span>PDF file</span>
+                <input name="file" type="file" accept="application/pdf" required />
+              </label>
+            </div>
+            <div class="mt-5 flex gap-3">
+              <button type="submit" class="btn-primary">Upload</button>
+            </div>
+          </form>
+
+          <div data-list="file" class="mt-6 space-y-2"></div>
+        </section>
+      </main>
+    </div>
+
+    <style is:global>
+      .field { display: block; }
+      .field > span {
+        display: block;
+        font-family: var(--font-mono);
+        font-size: 0.6875rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--color-fg-subtle);
+        margin-bottom: 0.5rem;
+      }
+      .field input,
+      .field select,
+      .field textarea {
+        width: 100%;
+        border-radius: 0.5rem;
+        border: 1px solid var(--color-border);
+        background: var(--color-bg);
+        color: var(--color-fg);
+        padding: 0.5rem 0.75rem;
+        font-size: 0.875rem;
+        outline: none;
+        transition: border-color 0.15s;
+      }
+      .field input:focus,
+      .field select:focus,
+      .field textarea:focus { border-color: var(--color-accent); }
+      .field textarea { resize: vertical; line-height: 1.6; }
+      .btn-primary {
+        height: 2.5rem;
+        border-radius: 0.5rem;
+        background: var(--color-fg);
+        color: var(--color-bg);
+        padding: 0 1rem;
+        font-family: var(--font-mono);
+        font-size: 0.8125rem;
+        font-weight: 500;
+        transition: opacity 0.15s;
+      }
+      .btn-primary:hover { opacity: 0.85; }
+      .btn-ghost {
+        height: 2.5rem;
+        border-radius: 0.5rem;
+        border: 1px solid var(--color-border);
+        color: var(--color-fg-muted);
+        padding: 0 1rem;
+        font-family: var(--font-mono);
+        font-size: 0.8125rem;
+        transition: color 0.15s, border-color 0.15s;
+      }
+      .btn-ghost:hover { color: var(--color-fg); border-color: var(--color-border-strong); }
+      .admin-tab[aria-selected='true'] {
+        background: var(--color-surface);
+        color: var(--color-fg);
+      }
+    </style>
+
+    <script src="../../scripts/admin.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,45 @@
+---
+interface Props {
+  href: string;
+  variant?: 'primary' | 'secondary' | 'ghost';
+  external?: boolean;
+  arrow?: boolean;
+  class?: string;
+}
+
+const {
+  href,
+  variant = 'primary',
+  external = false,
+  arrow = true,
+  class: className = '',
+} = Astro.props;
+
+const base =
+  'group inline-flex h-10 items-center gap-2 rounded-lg px-4 font-mono text-[0.8125rem] font-medium tracking-[0.01em] transition-all duration-200';
+
+const variants = {
+  primary: 'bg-fg text-bg hover:opacity-85',
+  secondary:
+    'border border-border-strong bg-surface text-fg hover:border-fg-faint hover:bg-surface-hover',
+  ghost: 'px-0 text-fg-muted hover:text-fg',
+} as const;
+---
+
+<a
+  href={href}
+  class:list={[base, variants[variant], className]}
+  {...external ? { target: '_blank', rel: 'noopener noreferrer' } : {}}
+>
+  <slot />
+  {
+    arrow && (
+      <span
+        class="transition-transform duration-200 group-hover:translate-x-0.5"
+        aria-hidden="true"
+      >
+        &rarr;
+      </span>
+    )
+  }
+</a>

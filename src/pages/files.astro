@@ -1,0 +1,100 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { getFiles, fileDownloadUrl, formatBytes, formatDate } from '../lib/api';
+
+const files = await getFiles();
+const groups = files.reduce<Record<string, typeof files>>((acc, file) => {
+  const key = file.category || 'Documents';
+  (acc[key] ??= []).push(file);
+  return acc;
+}, {});
+---
+
+<Base
+  title="Files — Priyanshu Kumar Verma"
+  description="Downloadable PDFs: résumé, technical writeups, architecture notes and reference material."
+>
+  <PageHeader
+    eyebrow="Files"
+    heading="Everything worth downloading."
+    lead="Résumé, long-form writeups and architecture notes as PDFs. Uploaded and maintained from my admin panel, so this list is always current."
+  />
+
+  <section class="mx-auto max-w-page px-6 py-16 md:px-10 md:py-24">
+    {
+      files.length === 0 ? (
+        <div
+          data-reveal
+          class="rounded-xl border border-dashed border-border-strong bg-bg-subtle p-10 text-center"
+        >
+          <p class="font-mono text-sm text-fg-subtle">No files published yet.</p>
+          <p class="mx-auto mt-3 max-w-md text-sm leading-[1.7] text-fg-muted">
+            Upload PDFs from the admin panel and they appear here automatically, grouped by
+            category and served straight from the API.
+          </p>
+        </div>
+      ) : (
+        <div class="space-y-14">
+          {Object.entries(groups).map(([group, items]) => (
+            <div>
+              <h2 class="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-fg-subtle">
+                {group}
+              </h2>
+              <ul class="mt-5 grid gap-4 md:grid-cols-2">
+                {items.map((file, i) => (
+                  <li
+                    data-reveal
+                    data-reveal-index={i}
+                    class="spotlight flex items-start gap-4 rounded-xl border border-border bg-surface p-5 transition-colors duration-200 hover:border-border-strong"
+                  >
+                    <span
+                      class="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-border bg-bg font-mono text-[0.625rem] text-accent-fg"
+                      aria-hidden="true"
+                    >
+                      PDF
+                    </span>
+
+                    <div class="min-w-0 flex-1">
+                      <h3 class="text-[0.9375rem] font-medium leading-snug tracking-[-0.015em] text-fg">
+                        {file.title}
+                      </h3>
+                      {file.description && (
+                        <p class="mt-1.5 text-sm leading-[1.65] text-fg-muted">
+                          {file.description}
+                        </p>
+                      )}
+                      <p class="mt-2.5 font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-fg-subtle">
+                        {formatBytes(file.size)} &middot; {formatDate(file.uploadedAt)}
+                      </p>
+                    </div>
+
+                    <div class="flex shrink-0 flex-col gap-1.5">
+                      <a
+                        href={fileDownloadUrl(file._id)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="rounded-lg border border-border-strong bg-bg px-3 py-1.5 text-center font-mono text-[0.7rem] text-fg transition-colors hover:bg-surface-hover"
+                      >
+                        Open
+                      </a>
+                      <a
+                        href={`${fileDownloadUrl(file._id)}?download=1`}
+                        class="rounded-lg px-3 py-1.5 text-center font-mono text-[0.7rem] text-fg-subtle transition-colors hover:text-fg"
+                      >
+                        Save
+                      </a>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )
+    }
+  </section>
+
+  <CtaBand />
+</Base>

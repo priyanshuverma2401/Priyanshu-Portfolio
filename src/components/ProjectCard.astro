@@ -1,0 +1,42 @@
+---
+import StackTags from './ui/StackTags.astro';
+import type { Project } from '../lib/api';
+
+interface Props {
+  project: Project;
+  index: number;
+}
+
+const { project, index } = Astro.props;
+const num = String(index + 1).padStart(2, '0');
+---
+
+<article
+  data-reveal
+  data-reveal-index={index}
+  class="spotlight group flex flex-col rounded-xl border border-border bg-surface p-6 transition-colors duration-200 hover:border-border-strong md:p-7"
+>
+  <header class="flex items-start justify-between gap-4">
+    <h3 class="text-[1.0625rem] font-medium leading-snug tracking-[-0.02em] text-fg">
+      {project.title}
+    </h3>
+    <span
+      class="shrink-0 font-mono text-[0.6875rem] tracking-[0.1em] text-fg-faint"
+      aria-hidden="true">{num}</span
+    >
+  </header>
+
+  {
+    project.metric && (
+      <p class="mt-3 inline-flex w-fit rounded-md border border-border bg-bg/40 px-2 py-[3px] font-mono text-[0.7rem] text-accent-fg">
+        {project.metric}
+      </p>
+    )
+  }
+
+  <p class="mt-4 flex-1 text-[0.9375rem] leading-[1.72] text-fg-muted">{project.impact}</p>
+
+  <footer class="mt-6 border-t border-border pt-5">
+    <StackTags items={project.stack} label={`${project.title} stack`} />
+  </footer>
+</article>

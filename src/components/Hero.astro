@@ -1,0 +1,106 @@
+---
+import { hero, identity } from '../data/site';
+import Button from './ui/Button.astro';
+import { getStats } from '../lib/api';
+
+const stats = await getStats();
+const marquee = [...hero.marquee, ...hero.marquee];
+---
+
+<section class="relative overflow-hidden">
+  <!-- Hairline grid, faded out radially. Theme-aware via --grid-line. -->
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_65%_55%_at_50%_0%,#000_35%,transparent_100%)]"
+    style="background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 56px 56px;"
+  >
+  </div>
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute left-1/2 top-0 h-[460px] w-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-[0.22] blur-[130px]"
+    style="background: radial-gradient(circle, rgb(var(--c-glow)) 0%, transparent 70%);"
+  >
+  </div>
+
+  <div class="relative mx-auto max-w-page px-6 pb-16 pt-16 md:px-10 md:pb-20 md:pt-24 lg:pt-28">
+    <p
+      class="rise inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-fg-subtle"
+    >
+      <span class="relative flex h-1.5 w-1.5" aria-hidden="true">
+        <span
+          class="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60"
+        ></span>
+        <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-success"></span>
+      </span>
+      {hero.status}
+    </p>
+
+    <h1
+      class="rise mt-7 max-w-4xl text-[clamp(2.5rem,6.2vw,4.6rem)] font-semibold leading-[1.03] tracking-[-0.045em] text-fg"
+      style="--rise-delay: 80ms"
+    >
+      {hero.headline}
+    </h1>
+
+    <p
+      class="rise mt-6 max-w-2xl text-[1.0625rem] leading-[1.75] tracking-[-0.005em] text-fg-muted md:text-lg"
+      style="--rise-delay: 160ms"
+    >
+      {hero.subhead}
+    </p>
+
+    <div class="rise mt-9 flex flex-wrap items-center gap-3" style="--rise-delay: 240ms">
+      <Button href={hero.primaryCta.href} variant="primary">{hero.primaryCta.label}</Button>
+      <Button href={hero.secondaryCta.href} variant="secondary">{hero.secondaryCta.label}</Button>
+    </div>
+
+    <p class="rise mt-8 font-mono text-xs text-fg-subtle" style="--rise-delay: 300ms">
+      {identity.role} &middot; {identity.company} &middot; {identity.location}
+    </p>
+
+    <!-- Live metrics, editable from /admin -->
+    <dl
+      class="rise mt-14 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4"
+      style="--rise-delay: 380ms"
+    >
+      {
+        stats.map((stat) => (
+          <div class="spotlight bg-bg px-5 py-6">
+            <dd class="font-mono text-[1.75rem] font-medium leading-none tracking-tight text-fg">
+              {Number.isFinite(Number(stat.value)) ? (
+                <span data-count={stat.value}>0</span>
+              ) : (
+                <span>{stat.value}</span>
+              )}
+              <span class="text-accent-fg">{stat.suffix}</span>
+            </dd>
+            <dt class="mt-2.5 font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-subtle">
+              {stat.label}
+            </dt>
+          </div>
+        ))
+      }
+    </dl>
+  </div>
+
+  <!-- Tech marquee -->
+  <div
+    class="marquee relative flex overflow-hidden border-y border-border bg-bg-subtle py-3.5 [mask-image:linear-gradient(to_right,transparent,#000_8%,#000_92%,transparent)]"
+    aria-hidden="true"
+  >
+    <div class="marquee-track flex shrink-0 items-center gap-8 pr-8">
+      {
+        marquee.map((item) => (
+          <span class="flex shrink-0 items-center gap-8 font-mono text-xs text-fg-subtle">
+            {item}
+            <span class="h-1 w-1 rounded-full bg-border-strong" />
+          </span>
+        ))
+      }
+    </div>
+  </div>
+  <p class="sr-only">Core technologies: {hero.marquee.join(', ')}.</p>
+</section>

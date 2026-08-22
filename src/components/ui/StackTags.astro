@@ -1,0 +1,28 @@
+---
+interface Props {
+  items: readonly string[];
+  label?: string;
+  max?: number;
+}
+
+const { items, label = 'Technologies', max } = Astro.props;
+const shown = max ? items.slice(0, max) : items;
+const rest = max ? items.length - shown.length : 0;
+---
+
+<ul aria-label={label} class="flex flex-wrap gap-1.5">
+  {
+    shown.map((item) => (
+      <li class="rounded-md border border-border bg-bg/40 px-2 py-[3px] font-mono text-[0.7rem] leading-5 text-fg-subtle">
+        {item}
+      </li>
+    ))
+  }
+  {
+    rest > 0 && (
+      <li class="rounded-md px-1.5 py-[3px] font-mono text-[0.7rem] leading-5 text-fg-faint">
+        +{rest}
+      </li>
+    )
+  }
+</ul>

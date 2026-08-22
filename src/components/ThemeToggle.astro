@@ -1,0 +1,84 @@
+---
+/**
+ * Three-state theme control: system → light → dark → system.
+ * The applied theme is resolved before first paint by the inline
+ * script in Base.astro, so there is never a flash of the wrong theme.
+ */
+---
+
+<button
+  id="theme-toggle"
+  type="button"
+  class="group inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-fg-subtle transition-colors duration-150 hover:border-border-strong hover:bg-surface hover:text-fg"
+  aria-label="Change colour theme"
+  title="Change colour theme"
+>
+  <svg
+    class="h-[18px] w-[18px] transition-transform duration-300 group-hover:rotate-12"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <g data-icon="light"><circle cx="12" cy="12" r="4"></circle><path
+        d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+      ></path></g>
+    <g data-icon="dark" class="hidden"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"></path></g>
+    <g data-icon="system" class="hidden"><rect x="2" y="4" width="20" height="13" rx="2"></rect><path
+        d="M8 21h8M12 17v4"></path></g>
+  </svg>
+  <span class="sr-only" data-theme-label>System theme</span>
+</button>
+
+<script>
+  type Mode = 'system' | 'light' | 'dark';
+  const ORDER: Mode[] = ['system', 'light', 'dark'];
+  const LABELS: Record<Mode, string> = {
+    system: 'System theme',
+    light: 'Light theme',
+    dark: 'Dark theme',
+  };
+
+  function apply(mode: Mode) {
+    const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+    const resolved = mode === 'system' ? (prefersLight ? 'light' : 'dark') : mode;
+    document.documentElement.setAttribute('data-theme', resolved);
+    document.documentElement.setAttribute('data-theme-mode', mode);
+
+    document.querySelectorAll<HTMLElement>('[data-icon]').forEach((icon) => {
+      icon.classList.toggle('hidden', icon.dataset.icon !== mode);
+    });
+    document.querySelectorAll<HTMLElement>('[data-theme-label]').forEach((el) => {
+      el.textContent = LABELS[mode];
+    });
+  }
+
+  function current(): Mode {
+    const stored = localStorage.getItem('theme') as Mode | null;
+    return stored && ORDER.includes(stored) ? stored : 'system';
+  }
+
+  function bind() {
+    apply(current());
+    const button = document.getElementById('theme-toggle');
+    if (!button || button.hasAttribute('data-bound')) return;
+    button.setAttribute('data-bound', '');
+
+    button.addEventListener('click', () => {
+      const next = ORDER[(ORDER.indexOf(current()) + 1) % ORDER.length];
+      localStorage.setItem('theme', next);
+      apply(next);
+    });
+  }
+
+  // Follow the OS while in system mode.
+  window
+    .matchMedia('(prefers-color-scheme: light)')
+    .addEventListener('change', () => current() === 'system' && apply('system'));
+
+  bind();
+  document.addEventListener('astro:page-load', bind);
+</script>

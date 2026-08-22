@@ -1,0 +1,11 @@
+---
+import PostView from '../../components/PostView.astro';
+import { getPost } from '../../lib/api';
+
+const { slug } = Astro.params;
+const post = slug ? await getPost(slug) : null;
+
+if (!post) return Astro.redirect('/learn');
+---
+
+<PostView post={post} backHref="/learn" backLabel="All deep dives" />
