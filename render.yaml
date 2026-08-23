@@ -27,3 +27,12 @@ services:
         sync: false
       - key: MAX_UPLOAD_MB
         value: 15
+      # Optional: images fall back to MongoDB GridFS if these are unset.
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: priyanshu-portfolio/posts

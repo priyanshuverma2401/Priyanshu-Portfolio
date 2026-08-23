@@ -167,7 +167,16 @@
   }
   .link-underline:hover { background-size: 100% 1px; }
 
-  .prose-body :where(p, ul, ol, blockquote, pre, h2, h3) { margin-block: 1.15em; }
+  .prose-body :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, figure, img, hr) {
+    margin-block: 1.15em;
+  }
+  .prose-body :where(h1) {
+    font-size: 1.875rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: var(--color-fg);
+    margin-block-start: 1.8em;
+  }
   .prose-body :where(h2) {
     font-size: 1.5rem;
     font-weight: 600;
@@ -175,6 +184,27 @@
     margin-block-start: 2.2em;
   }
   .prose-body :where(h3) { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.02em; }
+  .prose-body :where(h4) { font-size: 1rem; font-weight: 600; letter-spacing: -0.015em; }
+  .prose-body :where(h1, h2, h3, h4) { color: var(--color-fg); scroll-margin-top: 6rem; }
+  .prose-body :where(strong) { color: var(--color-fg); font-weight: 600; }
+  .prose-body :where(img) {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-border);
+  }
+  .prose-body :where(hr) {
+    border: 0;
+    border-top: 1px solid var(--color-border);
+    margin-block: 2em;
+  }
+  .prose-body :where(figcaption) {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-fg-subtle);
+    text-align: center;
+    margin-top: 0.6em;
+  }
   .prose-body :where(p, li) { color: var(--color-fg-muted); line-height: 1.78; }
   .prose-body :where(ul, ol) { padding-inline-start: 1.25em; }
   .prose-body :where(ul) { list-style: disc; }

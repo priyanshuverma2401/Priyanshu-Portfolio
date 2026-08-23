@@ -185,10 +185,23 @@ import { apiBase } from '../../lib/api';
               <label class="field sm:col-span-2"
                 ><span>Excerpt</span><textarea name="excerpt" rows="2" required></textarea></label
               >
-              <label class="field sm:col-span-2">
-                <span>Body (HTML or plain paragraphs)</span>
-                <textarea name="body" rows="14" class="font-mono"></textarea>
-              </label>
+              <div class="field sm:col-span-2">
+                <span>Body</span>
+                <div class="overflow-hidden rounded-lg border border-border bg-bg">
+                  <div
+                    id="editor-toolbar"
+                    role="toolbar"
+                    aria-label="Formatting"
+                    class="flex flex-wrap items-center gap-0.5 border-b border-border bg-bg-subtle px-2 py-1.5"
+                  >
+                  </div>
+                  <div id="editor-mount" class="max-h-[60vh] min-h-[22rem] overflow-y-auto px-4 py-3"></div>
+                </div>
+                <textarea name="body" id="editor-output" class="hidden" aria-hidden="true"></textarea>
+                <p class="mt-2 font-mono text-[0.65rem] text-fg-faint">
+                  Paste or drag an image straight in to upload it.
+                </p>
+              </div>
             </div>
             <div class="mt-5 flex gap-3">
               <button type="submit" class="btn-primary">Save post</button>
@@ -344,6 +357,42 @@ import { apiBase } from '../../lib/api';
         transition: color 0.15s, border-color 0.15s;
       }
       .btn-ghost:hover { color: var(--color-fg); border-color: var(--color-border-strong); }
+      .tiptap-surface { min-height: 20rem; }
+      .tiptap-surface:focus { outline: none; }
+      .tiptap-surface > :first-child { margin-block-start: 0; }
+      .tiptap-surface h1 {
+        font-size: 1.75rem;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        color: var(--color-fg);
+        margin-block: 1em 0.5em;
+      }
+      .tiptap-surface h2,
+      .tiptap-surface h3,
+      .tiptap-surface h4 { color: var(--color-fg); }
+      .tiptap-surface h4 { font-size: 1rem; font-weight: 600; }
+      .tiptap-surface img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 0.5rem;
+        border: 1px solid var(--color-border);
+      }
+      .tiptap-surface img.ProseMirror-selectednode { outline: 2px solid var(--color-accent); }
+      .tiptap-surface hr {
+        border: 0;
+        border-top: 1px solid var(--color-border);
+        margin-block: 1.5em;
+      }
+      .tiptap-surface strong { color: var(--color-fg); font-weight: 600; }
+      /* Placeholder for an empty document */
+      .tiptap-surface p.is-editor-empty:first-child::before {
+        content: attr(data-placeholder);
+        float: left;
+        height: 0;
+        pointer-events: none;
+        color: var(--color-fg-faint);
+      }
+
       .admin-tab[aria-selected='true'] {
         background: var(--color-surface);
         color: var(--color-fg);

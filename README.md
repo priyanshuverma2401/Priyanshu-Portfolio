@@ -200,6 +200,52 @@ watchdog in `Base.astro` un-hides everything after 2.5s.
 
 ---
 
+## Post images
+
+Images embedded in a post go to **Cloudinary** when it is configured, and to
+MongoDB GridFS when it is not. Both work; Cloudinary is strongly preferred in
+production because GridFS images are served by the API, so they inherit
+Render's cold start.
+
+To switch, set these in Render (Dashboard → Settings → API Keys in Cloudinary):
+
+```
+CLOUDINARY_CLOUD_NAME=...
+CLOUDINARY_API_KEY=...
+CLOUDINARY_API_SECRET=...
+```
+
+The API prints which store is live at boot:
+
+```
+Post images: Cloudinary CDN
+```
+
+Delivery URLs carry `f_auto,q_auto,w_1600,c_limit`, so Cloudinary serves AVIF
+or WebP per browser at a sensible quality and never wider than the article
+column needs. That usually more than halves image weight, which is the biggest
+single lever on Largest Contentful Paint.
+
+**Sharing the account with another project is fine.** Uploads go into
+`CLOUDINARY_FOLDER` (default `priyanshu-portfolio/posts`), and deletion is
+fenced to that folder: `destroyImage()` refuses any public id outside it and
+logs the refusal. Even a bug or a corrupted row cannot reach another project's
+assets. Give each project its own folder and they stay isolated.
+
+Note the free tier's 25 credits are **per account**, so projects sharing one
+account share the storage and bandwidth pool.
+
+Existing GridFS URLs keep resolving after the switch — `/api/images/:id` is
+still served — so turning Cloudinary on is safe with posts already published.
+
+**Cleanup.** Images are reclaimed automatically when a post is created, updated
+or deleted: the referenced set is re-derived from post bodies and anything
+unreferenced is destroyed in whichever store holds it. A 30-minute grace window
+(`IMAGE_GRACE_MINUTES`) protects freshly uploaded images that may still be in an
+unsaved draft. `POST /api/images/prune` triggers it manually.
+
+---
+
 ## SEO
 
 - Per-page `<title>`, meta description, canonical and Open Graph tags.

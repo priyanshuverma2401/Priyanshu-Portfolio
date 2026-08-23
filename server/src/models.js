@@ -80,3 +80,19 @@ const contactSchema = new Schema(
 );
 
 export const Contact = model('Contact', contactSchema);
+
+/**
+ * An image embedded in a post body. Rows exist only for Cloudinary-hosted
+ * assets; GridFS images are tracked by the bucket itself.
+ */
+const postImageSchema = new Schema(
+  {
+    url: { type: String, required: true },
+    publicId: { type: String, required: true, index: true },
+    bytes: { type: Number, default: 0 },
+    uploadedAt: { type: Date, default: Date.now },
+  },
+  { timestamps: true }
+);
+
+export const PostImage = model('PostImage', postImageSchema);

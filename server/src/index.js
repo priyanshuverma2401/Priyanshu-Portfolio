@@ -6,7 +6,13 @@ import multer from 'multer';
 import rateLimit from 'express-rate-limit';
 import { GridFSBucket, ObjectId } from 'mongodb';
 
-import { Post, Project, Stat, FileDoc, Contact } from './models.js';
+import { Post, Project, Stat, FileDoc, Contact, PostImage } from './models.js';
+import {
+  usingCloudinary,
+  uploadImage,
+  destroyImage,
+  publicIdFromUrl,
+} from './images.js';
 import { verifyCredentials, issueToken, requireAuth, authMode } from './auth.js';
 
 const PORT = process.env.PORT || 8080;
@@ -61,9 +67,31 @@ const upload = multer({
   },
 });
 
+const MAX_IMAGE_MB = Number(process.env.MAX_IMAGE_MB || 5);
+const IMAGE_GRACE_MINUTES = Number(process.env.IMAGE_GRACE_MINUTES ?? 30);
+
+// SVG is deliberately excluded — it can carry script and would be served
+// from our own origin.
+const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif']);
+
+const imageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_IMAGE_MB * 1024 * 1024 },
+  fileFilter(_req, file, cb) {
+    if (!IMAGE_TYPES.has(file.mimetype)) {
+      return cb(new Error('Use a PNG, JPEG, WebP, GIF or AVIF image.'));
+    }
+    cb(null, true);
+  },
+});
+
 let bucket;
 const getBucket = () =>
   (bucket ??= new GridFSBucket(mongoose.connection.db, { bucketName: 'uploads' }));
+
+let imageBucket;
+const getImageBucket = () =>
+  (imageBucket ??= new GridFSBucket(mongoose.connection.db, { bucketName: 'images' }));
 
 /* Wrap async handlers so a rejection becomes a 500 instead of a hang. */
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -124,7 +152,10 @@ app.get(
 app.post(
   '/api/posts',
   requireAuth,
-  wrap(async (req, res) => res.status(201).json(await Post.create(req.body)))
+  wrap(async (req, res) => {
+    res.status(201).json(await Post.create(req.body));
+    pruneOrphanImages().catch(() => {});
+  })
 );
 
 app.put(
@@ -137,6 +168,7 @@ app.put(
     });
     if (!post) return res.status(404).json({ error: 'Post not found.' });
     res.json(post);
+    pruneOrphanImages().catch(() => {}); // after responding; never blocks the save
   })
 );
 
@@ -146,6 +178,7 @@ app.delete(
   wrap(async (req, res) => {
     await Post.findByIdAndDelete(req.params.id);
     res.status(204).end();
+    pruneOrphanImages().catch(() => {});
   })
 );
 
@@ -276,6 +309,128 @@ app.delete(
   })
 );
 
+/**
+ * Delete images in GridFS that no published or draft post still references.
+ *
+ * Editing a post can drop an image just as easily as deleting the post can,
+ * so rather than tracking ownership we re-derive the referenced set from the
+ * post bodies. Cheap at this scale and impossible to get out of sync.
+ */
+async function pruneOrphanImages() {
+  // An image is uploaded before the post that references it is saved, so a
+  // freshly uploaded file may belong to a draft still open in the editor.
+  // Never touch anything inside the grace window.
+  const cutoff = new Date(Date.now() - IMAGE_GRACE_MINUTES * 60_000);
+
+  const posts = await Post.find({}, { body: 1 }).lean();
+  const referenced = new Set();
+
+  for (const post of posts) {
+    const body = String(post.body || '');
+
+    // GridFS: /api/images/<objectId>
+    for (const [, id] of body.matchAll(/\/api\/images\/([a-f0-9]{24})/g)) {
+      referenced.add(id);
+    }
+
+    // Cloudinary: any res.cloudinary.com delivery URL in the body
+    for (const [url] of body.matchAll(/https:\/\/res\.cloudinary\.com\/[^"'\s)]+/g)) {
+      const id = publicIdFromUrl(url);
+      if (id) referenced.add(id);
+    }
+  }
+
+  let removed = 0;
+
+  // GridFS assets are referenced by their ObjectId.
+  const stored = await mongoose.connection.db
+    .collection('images.files')
+    .find({ uploadDate: { $lt: cutoff } }, { projection: { _id: 1 } })
+    .toArray();
+
+  for (const file of stored) {
+    if (referenced.has(file._id.toString())) continue;
+    await getImageBucket().delete(file._id).catch(() => {});
+    removed += 1;
+  }
+
+  // Cloudinary assets are referenced by public id, recovered from the URL.
+  const hosted = await PostImage.find({ uploadedAt: { $lt: cutoff } }).lean();
+  for (const image of hosted) {
+    if (referenced.has(image.publicId)) continue;
+    await destroyImage(image.publicId);
+    await PostImage.deleteOne({ _id: image._id });
+    removed += 1;
+  }
+
+  return removed;
+}
+
+/* ── Inline images for post bodies ─────────────────────────────── */
+
+app.post(
+  '/api/images',
+  requireAuth,
+  imageUpload.single('image'),
+  wrap(async (req, res) => {
+    if (!req.file) return res.status(400).json({ error: 'An image file is required.' });
+
+    if (usingCloudinary) {
+      const { url, publicId } = await uploadImage(req.file.buffer, req.file.originalname);
+      await PostImage.create({ url, publicId, bytes: req.file.size });
+      return res.status(201).json({ url, storage: 'cloudinary' });
+    }
+
+    // Fallback: keep the bytes in GridFS.
+    const stream = getImageBucket().openUploadStream(req.file.originalname, {
+      contentType: req.file.mimetype,
+    });
+    stream.end(req.file.buffer);
+
+    await new Promise((resolve, reject) => {
+      stream.on('finish', resolve);
+      stream.on('error', reject);
+    });
+
+    // Absolute URL: post bodies render on a different origin to this API.
+    const origin = `${req.protocol}://${req.get('host')}`;
+    res.status(201).json({ url: `${origin}/api/images/${stream.id}`, storage: 'gridfs' });
+  })
+);
+
+app.get(
+  '/api/images/:id',
+  wrap(async (req, res) => {
+    let id;
+    try {
+      id = new ObjectId(req.params.id);
+    } catch {
+      return res.status(404).json({ error: 'Image not found.' });
+    }
+
+    const [file] = await getImageBucket().find({ _id: id }).limit(1).toArray();
+    if (!file) return res.status(404).json({ error: 'Image not found.' });
+
+    res.set({
+      'Content-Type': file.contentType || 'application/octet-stream',
+      'Content-Length': file.length,
+      // Content is immutable per id, so cache it hard.
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    });
+
+    getImageBucket()
+      .openDownloadStream(id)
+      .on('error', () => res.status(500).end())
+      .pipe(res);
+  })
+);
+
+app.post(
+  '/api/images/prune',
+  requireAuth,
+  wrap(async (_req, res) => res.json({ removed: await pruneOrphanImages() }))
+);
+
 /* ── Contacts (call requests from /contact) ────────────────────── */
 
 /* Public submissions get their own tighter budget than the general API. */
@@ -352,7 +507,8 @@ app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
 /* ── Errors ────────────────────────────────────────────────────── */
 app.use((err, _req, res, _next) => {
   if (err?.code === 'LIMIT_FILE_SIZE') {
-    return res.status(413).json({ error: `File exceeds the ${MAX_UPLOAD_MB} MB limit.` });
+    const limit = err.field === 'image' ? MAX_IMAGE_MB : MAX_UPLOAD_MB;
+    return res.status(413).json({ error: `File exceeds the ${limit} MB limit.` });
   }
   if (err?.code === 11000) {
     return res.status(409).json({ error: 'That slug is already taken.' });
@@ -373,4 +529,5 @@ console.log(`MongoDB connected → database "${mongoose.connection.db.databaseNa
 app.listen(PORT, () => {
   console.log(`API listening on :${PORT}`);
   console.log(`Admin login: ${process.env.ADMIN_EMAIL} — via ${authMode}`);
+  console.log(`Post images: ${usingCloudinary ? 'Cloudinary CDN' : 'MongoDB GridFS (set CLOUDINARY_* to switch)'}`);
 });

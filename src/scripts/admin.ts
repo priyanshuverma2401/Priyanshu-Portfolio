@@ -3,6 +3,8 @@
  * Talks to the Render API with a bearer token held in localStorage.
  */
 
+import { createPostEditor } from './editor';
+
 const API = document.getElementById('api-base')?.dataset.api ?? '';
 const TOKEN_KEY = 'admin_token';
 
@@ -65,9 +67,28 @@ function showLogin() {
   $('#admin-view')!.classList.add('hidden');
 }
 
+let postEditor: ReturnType<typeof createPostEditor> | null = null;
+
+function ensureEditor() {
+  if (postEditor) return postEditor;
+  const mount = $('#editor-mount');
+  const toolbar = $('#editor-toolbar');
+  const output = $<HTMLTextAreaElement>('#editor-output');
+  if (!mount || !toolbar || !output) return null;
+
+  postEditor = createPostEditor({
+    mount,
+    toolbar,
+    output,
+    context: { api: API, token: token.get, notify: toast },
+  });
+  return postEditor;
+}
+
 function showAdmin() {
   $('#login-view')!.classList.add('hidden');
   $('#admin-view')!.classList.remove('hidden');
+  ensureEditor();
   openTab(location.hash.replace('#', '') || 'messages');
   pingApi();
 }
@@ -323,6 +344,7 @@ document.addEventListener('click', async (event) => {
     const form = $<HTMLFormElement>(`[data-form="${el.dataset.new}"]`)!;
     form.reset();
     (form.elements.namedItem('_id') as HTMLInputElement).value = '';
+    if (el.dataset.new === 'post') ensureEditor()?.clear();
     form.classList.remove('hidden');
     form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     return;
@@ -363,6 +385,7 @@ document.addEventListener('click', async (event) => {
       published: String(record.published !== false),
       featured: String(record.featured !== false),
     });
+    if (kind === 'post') ensureEditor()?.setContent(record.body || '');
     form.classList.remove('hidden');
     form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     return;
@@ -414,6 +437,7 @@ $('[data-form="post"]')?.addEventListener('submit', async (event) => {
     });
     toast(id ? 'Post updated.' : 'Post created.');
     form.classList.add('hidden');
+    ensureEditor()?.clear();
     loadPosts();
   } catch (e) {
     toast((e as Error).message, 'error');
