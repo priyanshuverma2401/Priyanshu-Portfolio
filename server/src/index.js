@@ -17,6 +17,7 @@ const MAX_UPLOAD_MB = Number(process.env.MAX_UPLOAD_MB || 15);
 if (!MONGODB_URI) throw new Error('MONGODB_URI is required.');
 
 const app = express();
+app.disable('x-powered-by'); // do not advertise the stack
 app.set('trust proxy', 1); // Render sits behind a proxy
 app.use(express.json({ limit: '2mb' }));
 
@@ -345,6 +346,8 @@ app.delete(
     res.status(204).end();
   })
 );
+
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
 
 /* ── Errors ────────────────────────────────────────────────────── */
 app.use((err, _req, res, _next) => {

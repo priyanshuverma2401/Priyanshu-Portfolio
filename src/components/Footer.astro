@@ -1,5 +1,5 @@
 ---
-import { identity, nav, footer } from '../data/site';
+import { identity, nav } from '../data/site';
 
 const year = new Date().getFullYear();
 ---
@@ -56,7 +56,9 @@ const year = new Date().getFullYear();
       <p class="font-mono text-[0.6875rem] leading-5 text-fg-subtle">
         &copy; {year} {identity.name}
       </p>
-      <p class="font-mono text-[0.6875rem] leading-5 text-fg-subtle">{footer.colophon}</p>
+      <p class="font-mono text-[0.6875rem] leading-5 text-fg-subtle">
+        {identity.location}
+      </p>
     </div>
   </div>
 </footer>

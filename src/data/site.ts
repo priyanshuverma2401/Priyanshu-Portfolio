@@ -458,6 +458,3 @@ export const contact = {
   responseTime: 'Within one working day',
 } as const;
 
-export const footer = {
-  colophon: 'Built with Astro, Tailwind CSS and MongoDB. Frontend on Cloudflare, API on Render.',
-} as const;
