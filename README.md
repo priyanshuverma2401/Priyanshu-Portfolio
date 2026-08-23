@@ -138,6 +138,14 @@ Environment variables:
 | `ADMIN_PASSWORD` | Your admin password |
 | `DB_NAME` | `priyanshu_verma` |
 | `CORS_ORIGINS` | `https://yourdomain.com,https://your-project.workers.dev` |
+| `SUPABASE_URL` | `https://your-project.supabase.co` |
+| `SUPABASE_ANON_KEY` | Supabase → Project Settings → API |
+| `RESEND_API_KEY` | resend.com → API Keys |
+| `NOTIFY_FROM` | `Portfolio <notify@yourdomain.com>` — must be a verified domain |
+| `NOTIFY_TO` | Where call-request alerts land (defaults to `ADMIN_EMAIL`) |
+| `ADMIN_URL` | Optional — linked from the alert email |
+
+The last six drive the contact form; see [Contact form verification](#contact-form-verification).
 
 ### 3. Frontend → Cloudflare Workers
 
@@ -168,6 +176,8 @@ Create → Import a repository. Settings:
 |---|---|
 | `PUBLIC_API_URL` | `https://your-api.onrender.com` (no trailing slash) |
 | `PUBLIC_SITE_URL` | `https://your-worker.workers.dev` or your domain |
+| `PUBLIC_SUPABASE_URL` | `https://your-project.supabase.co` |
+| `PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key — a client credential, safe to publish |
 
 Astro inlines every `PUBLIC_*` variable into the bundle at build time. Setting
 them only as runtime secrets silently leaves the old value compiled in — the
@@ -245,6 +255,72 @@ unreferenced is destroyed in whichever store holds it. A 30-minute grace window
 unsaved draft. `POST /api/images/prune` triggers it manually.
 
 ---
+
+## Contact form verification
+
+A visitor cannot reach the inbox without proving they own their email address.
+`/contact` runs in three steps: Supabase mails a one-time code, the browser
+trades that code for an access token, and the token rides along with the actual
+request. The API resolves the token back to an address and stores **that**,
+never the one in the request body — otherwise anyone could confirm their own
+inbox and then write under someone else's name.
+
+When the request lands, [`server/src/mailer.js`](server/src/mailer.js) pings you
+through Resend, so the admin panel does not have to be checked on spec. That
+call is deliberately not awaited: the request is already in MongoDB, so a Resend
+outage can never turn a captured lead into a failed submit.
+
+**Both integrations degrade to off.** With no `SUPABASE_*` set the form
+collapses to its original single step and the API accepts anything; with no
+`RESEND_*` set notifications are skipped. Local development needs neither.
+Boot logs which mode is live:
+
+```
+Contact gate: Supabase email OTP
+Notifications: Resend → you@yourdomain.com
+```
+
+### Setting it up
+
+The two mails have different requirements, because they go to different people.
+
+1. **The alert to you** needs nothing but a Resend account. Its shared
+   `onboarding@resend.dev` sender is allowed to deliver to the address the
+   account was signed up with, so `NOTIFY_FROM=Portfolio <onboarding@resend.dev>`
+   and `NOTIFY_TO=<your signup address>` works with no DNS at all. With a
+   domain verified in Resend (Domains → add → SPF/DKIM at your registrar), move
+   `NOTIFY_FROM` to `notify@yourdomain.com` for better deliverability and the
+   freedom to notify any address.
+2. **The code to the visitor** needs custom SMTP in Supabase, and this is not
+   optional. Supabase locks email templates until an SMTP provider is
+   configured, and the whole flow depends on editing them (step 3) — the stock
+   templates send a magic link, which a code input has no way to accept.
+   Its built-in mailer is therefore a dead end here, regardless of its
+   two-per-hour cap.
+
+   Any SMTP provider works. It does **not** have to be Resend, and it does not
+   require a domain:
+
+   | Provider | Host / port | Needs a domain? |
+   |---|---|---|
+   | Gmail | `smtp.gmail.com` : `587` | no — 2FA app password, ~500/day |
+   | Brevo | `smtp-relay.brevo.com` : `587` | no — verifies one sender address, 300/day |
+   | Resend | `smtp.resend.com` : `465` | **yes** — username `resend`, password an API key |
+
+   Resend still sends the alert to you either way; this choice only governs the
+   codes going out to visitors.
+3. **Switch the email templates to a code.** Auth → Email Templates: replace
+   `{{ .ConfirmationURL }}` with `{{ .Token }}` in **both** *Confirm signup*
+   (first-time addresses) and *Magic Link* (returning ones). Miss this and
+   people receive a link the form has no way to accept.
+4. **Tighten the limits.** Auth → Rate Limits governs how fast codes can be
+   requested — the anon key is public, so this is what stops someone scripting
+   mail to arbitrary addresses on your Resend quota. Auth → Providers → Email
+   sets the code's lifetime; an hour is the default, ten minutes is plenty.
+
+Verified requests are flagged `emailVerified` and carry the Supabase user id.
+The admin panel shows a **verified** badge on those, so rows that predate this
+gate stay visibly unverified rather than being quietly relabelled.
 
 ## SEO
 

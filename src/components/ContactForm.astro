@@ -1,59 +1,119 @@
 ---
 import { apiBase } from '../lib/api';
 import { contact } from '../data/site';
+
+/**
+ * Both values are public by design — the anon key is a client credential and
+ * gets inlined into the bundle at build time like every other PUBLIC_* var.
+ * Leaving them unset turns verification off and the form falls back to a
+ * single step, which is how local development runs with no Supabase project.
+ */
+const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL ?? '';
+const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
 ---
 
 <form
   id="contact-form"
   data-api={apiBase}
+  data-sb-url={supabaseUrl}
+  data-sb-key={supabaseAnonKey}
   novalidate
   class="rounded-2xl border border-border bg-bg-subtle p-6 md:p-8"
 >
   <h2 class="text-xl font-semibold tracking-[-0.03em] text-fg">Request a call</h2>
   <p class="mt-2 text-sm leading-[1.7] text-fg-muted">{contact.formNote}</p>
 
+  <p
+    id="cf-progress"
+    hidden
+    class="mt-4 font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-subtle"
+  >
+  </p>
+
   <div class="mt-7 space-y-5">
-    <label class="block">
-      <span class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-subtle">
-        Email <span class="text-accent-fg">*</span>
-      </span>
-      <input
-        id="cf-email"
-        name="email"
-        type="email"
-        required
-        autocomplete="email"
-        placeholder="you@company.com"
-        class="mt-2 h-11 w-full rounded-lg border border-border bg-bg px-3.5 text-sm text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-accent"
-      />
-    </label>
+    <div id="cf-step-email">
+      <label class="block">
+        <span class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-subtle">
+          Email <span class="text-accent-fg">*</span>
+        </span>
+        <input
+          id="cf-email"
+          name="email"
+          type="email"
+          required
+          autocomplete="email"
+          placeholder="you@company.com"
+          class="mt-2 h-11 w-full rounded-lg border border-border bg-bg px-3.5 text-sm text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-accent read-only:text-fg-muted read-only:opacity-70"
+        />
+      </label>
+    </div>
 
-    <label class="block">
-      <span class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-subtle">
-        Phone <span class="text-fg-faint">(optional)</span>
-      </span>
-      <input
-        id="cf-phone"
-        name="phone"
-        type="tel"
-        autocomplete="tel"
-        placeholder="+91 00000 00000"
-        class="mt-2 h-11 w-full rounded-lg border border-border bg-bg px-3.5 text-sm text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-accent"
-      />
-    </label>
+    {/* Step 2 — the one-time code Supabase just mailed. */}
+    <div id="cf-step-code" hidden>
+      <label class="block">
+        <span class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-subtle">
+          Verification code <span class="text-accent-fg">*</span>
+        </span>
+        <input
+          id="cf-code"
+          name="code"
+          type="text"
+          inputmode="numeric"
+          maxlength="10"
+          autocomplete="one-time-code"
+          class="mt-2 h-11 w-full rounded-lg border border-border bg-bg px-3.5 font-mono text-base tracking-[0.4em] text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-accent"
+        />
+      </label>
+      <p class="mt-2 text-xs leading-5 text-fg-muted">
+        Sent to <span id="cf-sent-to" class="font-mono text-fg"></span>. It expires in 10 minutes.
+      </p>
+      <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <button
+          id="cf-resend"
+          type="button"
+          class="font-mono text-xs text-accent-fg underline-offset-4 transition-opacity hover:underline disabled:cursor-not-allowed disabled:text-fg-subtle disabled:no-underline"
+        >
+          Resend code
+        </button>
+        <button
+          id="cf-change"
+          type="button"
+          class="font-mono text-xs text-fg-subtle underline-offset-4 transition-colors hover:text-fg hover:underline"
+        >
+          Use a different email
+        </button>
+      </div>
+    </div>
 
-    <label class="block">
-      <span class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-subtle">
-        Message <span class="text-fg-faint">(optional)</span>
-      </span>
-      <textarea
-        id="cf-message"
-        name="message"
-        rows="5"
-        placeholder="What are you building, and what is in the way?"
-        class="mt-2 w-full resize-y rounded-lg border border-border bg-bg px-3.5 py-3 text-sm leading-relaxed text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-accent"
-      ></textarea>
-    </label>
+    {/* Step 3 — revealed only once the address is confirmed. */}
+    <div id="cf-step-details" hidden class="space-y-5">
+      <label class="block">
+        <span class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-subtle">
+          Phone <span class="text-fg-faint">(optional)</span>
+        </span>
+        <input
+          id="cf-phone"
+          name="phone"
+          type="tel"
+          autocomplete="tel"
+          placeholder="+91 00000 00000"
+          class="mt-2 h-11 w-full rounded-lg border border-border bg-bg px-3.5 text-sm text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-accent"
+        />
+      </label>
+
+      <label class="block">
+        <span class="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-fg-subtle">
+          Message <span class="text-fg-faint">(optional)</span>
+        </span>
+        <textarea
+          id="cf-message"
+          name="message"
+          rows="5"
+          placeholder="What are you building, and what is in the way?"
+          class="mt-2 w-full resize-y rounded-lg border border-border bg-bg px-3.5 py-3 text-sm leading-relaxed text-fg outline-none transition-colors placeholder:text-fg-faint focus:border-accent"
+        ></textarea>
+      </label>
+    </div>
 
     {/* Honeypot — hidden from people, irresistible to bots. */}
     <div class="absolute left-[-9999px]" aria-hidden="true">
@@ -83,15 +143,70 @@ import { contact } from '../data/site';
 </form>
 
 <script>
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const RESEND_COOLDOWN = 45;
+
+  // Supabase's OTP length is a project setting (Authentication → Sign In /
+  // Providers → Email), default 6 but adjustable up to 10. Accept the whole
+  // range rather than hardcoding one, so changing it there cannot silently
+  // lock people out of the form.
+  const MIN_CODE_LENGTH = 6;
+  const MAX_CODE_LENGTH = 10;
+
+  type Step = 'email' | 'code' | 'details';
+
   function bindContactForm() {
     const form = document.getElementById('contact-form') as HTMLFormElement | null;
     if (!form || form.hasAttribute('data-bound')) return;
     form.setAttribute('data-bound', '');
 
     const api = form.dataset.api ?? '';
-    const status = document.getElementById('cf-status')!;
-    const button = document.getElementById('cf-submit') as HTMLButtonElement;
+    // The dashboard's Data API page appends /rest/v1; auth is at /auth/v1.
+    let sbUrl = (form.dataset.sbUrl ?? '').trim();
+    while (sbUrl.endsWith('/')) sbUrl = sbUrl.slice(0, -1);
+    if (sbUrl.endsWith('/rest/v1')) sbUrl = sbUrl.slice(0, -'/rest/v1'.length);
+    const sbKey = form.dataset.sbKey ?? '';
+
+    // No Supabase project configured (local dev): keep the original one-shot
+    // form rather than showing a code field that nothing can ever fill.
+    const gated = Boolean(sbUrl && sbKey);
+
+    const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+    const status = el('cf-status');
+    const progress = el('cf-progress');
+    const button = el<HTMLButtonElement>('cf-submit');
     const label = button.querySelector('[data-label]')!;
+    const emailInput = el<HTMLInputElement>('cf-email');
+    const codeInput = el<HTMLInputElement>('cf-code');
+    const phoneInput = el<HTMLInputElement>('cf-phone');
+    const messageInput = el<HTMLTextAreaElement>('cf-message');
+    const websiteInput = el<HTMLInputElement>('cf-website');
+    const resendButton = el<HTMLButtonElement>('cf-resend');
+    const changeButton = el<HTMLButtonElement>('cf-change');
+    const sentTo = el('cf-sent-to');
+    const stepCode = el('cf-step-code');
+    const stepDetails = el('cf-step-details');
+
+    // The access token lives in this closure and nowhere else — not in
+    // localStorage — so it cannot be replayed later on a shared machine.
+    let accessToken = '';
+    let confirmedEmail = '';
+    let step: Step = 'email';
+    let cooldownLeft = 0;
+    let cooldownTimer: number | undefined;
+
+    const LABELS: Record<Step, string> = {
+      email: gated ? 'Send code' : 'Book call',
+      code: 'Verify email',
+      details: 'Send request',
+    };
+
+    const PROGRESS: Record<Step, string> = {
+      email: 'Step 1 of 3 — your email',
+      code: 'Step 2 of 3 — check your inbox',
+      details: 'Step 3 of 3 — what you need',
+    };
 
     const show = (message: string, kind: 'ok' | 'error') => {
       status.textContent = message;
@@ -100,49 +215,218 @@ import { contact } from '../data/site';
       }`;
     };
 
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
+    function render() {
+      stepCode.hidden = !gated || step !== 'code';
+      stepDetails.hidden = gated && step !== 'details';
+      emailInput.readOnly = gated && step !== 'email';
+      progress.hidden = !gated;
+      progress.textContent = gated ? PROGRESS[step] : '';
+      label.textContent = LABELS[step];
+    }
 
-      const email = (document.getElementById('cf-email') as HTMLInputElement).value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    const busy = (text: string) => {
+      button.disabled = true;
+      resendButton.disabled = true;
+      label.textContent = text;
+    };
+
+    const idle = () => {
+      button.disabled = false;
+      resendButton.disabled = cooldownLeft > 0;
+      render();
+    };
+
+    /** Supabase rate-limits resends server-side too; this keeps the UI honest. */
+    function startCooldown() {
+      cooldownLeft = RESEND_COOLDOWN;
+      window.clearInterval(cooldownTimer);
+      const tick = () => {
+        resendButton.textContent =
+          cooldownLeft > 0 ? `Resend code in ${cooldownLeft}s` : 'Resend code';
+        resendButton.disabled = cooldownLeft > 0;
+        if (cooldownLeft <= 0) window.clearInterval(cooldownTimer);
+        cooldownLeft -= 1;
+      };
+      tick();
+      cooldownTimer = window.setInterval(tick, 1000);
+    }
+
+    function stopCooldown() {
+      window.clearInterval(cooldownTimer);
+      cooldownLeft = 0;
+      resendButton.disabled = false;
+      resendButton.textContent = 'Resend code';
+    }
+
+    /** Supabase puts the human-readable reason in one of several fields. */
+    async function reasonFrom(response: Response, fallback: string) {
+      const data: any = await response.json().catch(() => ({}));
+      return data.msg || data.error_description || data.message || data.error || fallback;
+    }
+
+    /* ── Step 1 → mail a code ─────────────────────────────────────── */
+    async function sendCode(resending = false) {
+      const email = emailInput.value.trim();
+      if (!EMAIL_RE.test(email)) {
         show('Please enter a valid email address.', 'error');
         return;
       }
 
-      button.disabled = true;
-      label.textContent = 'Sending…';
+      busy(resending ? 'Resending…' : 'Sending…');
+      try {
+        const res = await fetch(`${sbUrl}/auth/v1/otp`, {
+          method: 'POST',
+          headers: { apikey: sbKey, 'content-type': 'application/json' },
+          body: JSON.stringify({ email, create_user: true }),
+          signal: AbortSignal.timeout(20000),
+        });
 
-      const payload = {
-        email,
-        phone: (document.getElementById('cf-phone') as HTMLInputElement).value.trim(),
-        message: (document.getElementById('cf-message') as HTMLTextAreaElement).value.trim(),
-        website: (document.getElementById('cf-website') as HTMLInputElement).value,
-      };
+        if (!res.ok) {
+          // Supabase's own send limit. Its raw text ("email rate limit
+          // exceeded") means nothing to a visitor, so say what to do instead.
+          show(
+            res.status === 429
+              ? 'Too many codes requested just now. Please wait a minute and try again.'
+              : await reasonFrom(res, 'Could not send the code. Please try again.'),
+            'error'
+          );
+          return;
+        }
+
+        confirmedEmail = email;
+        sentTo.textContent = email;
+        step = 'code';
+        codeInput.value = '';
+        render();
+        codeInput.focus();
+        startCooldown();
+        show(`Code sent to ${email}.`, 'ok');
+      } catch {
+        show('Could not reach the verification service. Please try again.', 'error');
+      } finally {
+        idle();
+      }
+    }
+
+    /* ── Step 2 → trade the code for a token ──────────────────────── */
+    async function verifyCode() {
+      const code = codeInput.value.replace(/\D/g, '');
+      if (code.length < MIN_CODE_LENGTH) {
+        show('Enter the code from your inbox.', 'error');
+        return;
+      }
+
+      busy('Verifying…');
+      try {
+        const res = await fetch(`${sbUrl}/auth/v1/verify`, {
+          method: 'POST',
+          headers: { apikey: sbKey, 'content-type': 'application/json' },
+          body: JSON.stringify({ email: confirmedEmail, token: code, type: 'email' }),
+          signal: AbortSignal.timeout(20000),
+        });
+
+        if (!res.ok) {
+          show(
+            res.status === 401 || res.status === 403
+              ? 'That code is wrong or has expired. Try again, or request a new one.'
+              : await reasonFrom(res, 'Could not verify that code. Please try again.'),
+            'error'
+          );
+          return;
+        }
+
+        const data: any = await res.json().catch(() => ({}));
+        if (!data.access_token) {
+          show('Could not verify that code. Please request a new one.', 'error');
+          return;
+        }
+
+        accessToken = data.access_token;
+        step = 'details';
+        stopCooldown();
+        render();
+        messageInput.focus();
+        show('Email verified. Add anything that helps me prepare, then send.', 'ok');
+      } catch {
+        show('Could not reach the verification service. Please try again.', 'error');
+      } finally {
+        idle();
+      }
+    }
+
+    /* ── Step 3 → the actual request ──────────────────────────────── */
+    async function submitRequest() {
+      busy('Sending…');
+
+      const headers: Record<string, string> = { 'content-type': 'application/json' };
+      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
       try {
         const res = await fetch(`${api}/api/contacts`, {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(payload),
+          headers,
+          body: JSON.stringify({
+            email: confirmedEmail || emailInput.value.trim(),
+            phone: phoneInput.value.trim(),
+            message: messageInput.value.trim(),
+            website: websiteInput.value,
+          }),
           signal: AbortSignal.timeout(20000),
         });
 
         if (res.ok) {
+          accessToken = '';
           form.reset();
+          stepCode.hidden = true;
+          stepDetails.hidden = true;
+          progress.hidden = true;
           show('Request received. I will reply within one working day.', 'ok');
           label.textContent = 'Sent';
           return; // leave the button disabled so it cannot be double-submitted
         }
 
-        const detail = await res.json().catch(() => ({}));
-        show((detail as any).error || 'Could not send. Please try again.', 'error');
+        const detail: any = await res.json().catch(() => ({}));
+
+        // The token aged out between verifying and sending. Send them back to
+        // the start rather than leaving a dead form on screen.
+        if (res.status === 401 && gated) {
+          accessToken = '';
+          step = 'email';
+          show(detail.error || 'That verification expired. Please request a new code.', 'error');
+        } else {
+          show(detail.error || 'Could not send. Please try again.', 'error');
+        }
       } catch {
         show('Could not reach the server. Please email me directly instead.', 'error');
       }
 
-      button.disabled = false;
-      label.textContent = 'Book call';
+      idle();
+    }
+
+    codeInput.addEventListener('input', () => {
+      codeInput.value = codeInput.value.replace(/\D/g, '').slice(0, MAX_CODE_LENGTH);
     });
+
+    resendButton.addEventListener('click', () => sendCode(true));
+
+    changeButton.addEventListener('click', () => {
+      accessToken = '';
+      confirmedEmail = '';
+      step = 'email';
+      stopCooldown();
+      render();
+      emailInput.focus();
+    });
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (!gated) return submitRequest();
+      if (step === 'email') return sendCode();
+      if (step === 'code') return verifyCode();
+      return submitRequest();
+    });
+
+    render();
   }
 
   bindContactForm();

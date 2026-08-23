@@ -93,17 +93,29 @@ export const fileDownloadUrl = (id: string) => `${API_BASE}/api/files/${id}/down
 
 export const apiBase = API_BASE;
 
-/** Submit a call request from /contact. Returns a user-facing error string. */
-export async function submitContact(payload: {
-  email: string;
-  phone?: string;
-  message?: string;
-  website?: string;
-}): Promise<{ ok: true } | { ok: false; error: string }> {
+/**
+ * Submit a call request from /contact. Returns a user-facing error string.
+ *
+ * `accessToken` is the Supabase session from the emailed-code check. The
+ * API reads the sender's address out of that token, so omitting it only works
+ * against a backend with no SUPABASE_* configured.
+ */
+export async function submitContact(
+  payload: {
+    email: string;
+    phone?: string;
+    message?: string;
+    website?: string;
+  },
+  accessToken?: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     const res = await fetch(`${API_BASE}/api/contacts`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
+      },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(15000),
     });

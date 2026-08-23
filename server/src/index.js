@@ -14,6 +14,8 @@ import {
   publicIdFromUrl,
 } from './images.js';
 import { verifyCredentials, issueToken, requireAuth, authMode } from './auth.js';
+import { requireVerifiedEmail, verificationMode } from './supabase.js';
+import { notifyNewContact, mailMode } from './mailer.js';
 
 const PORT = process.env.PORT || 8080;
 const MONGODB_URI = process.env.MONGODB_URI;
@@ -444,17 +446,29 @@ const contactLimiter = rateLimit({
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+/*
+ * Honeypot: a real person never fills a hidden field. Accept and drop, so the
+ * bot has no signal that it was caught. This sits ahead of verification so a
+ * caught bot still sees the same 201 it always did, and so we never spend a
+ * Supabase round-trip confirming one.
+ */
+const dropHoneypot = (req, res, next) =>
+  req.body?.website ? res.status(201).json({ ok: true }) : next();
+
 app.post(
   '/api/contacts',
   contactLimiter,
+  dropHoneypot,
+  requireVerifiedEmail,
   wrap(async (req, res) => {
-    const { email = '', phone = '', message = '', website } = req.body ?? {};
+    const { email = '', phone = '', message = '' } = req.body ?? {};
 
-    // Honeypot: a real person never fills a hidden field. Accept and drop,
-    // so the bot has no signal that it was caught.
-    if (website) return res.status(201).json({ ok: true });
-
-    const clean = String(email).trim().toLowerCase();
+    // The verified token decides who is writing. Trusting the body field
+    // instead would let someone confirm their own inbox and then submit
+    // under anyone's address, which is the whole thing the gate prevents.
+    // It falls back to the body only when Supabase is unconfigured — local
+    // development, where requireVerifiedEmail waves everything through.
+    const clean = req.verified?.email ?? String(email).trim().toLowerCase();
     if (!EMAIL_RE.test(clean)) {
       return res.status(400).json({ error: 'Please enter a valid email address.' });
     }
@@ -466,8 +480,19 @@ app.post(
       email: clean,
       phone: String(phone).trim().slice(0, 40),
       message: String(message).trim(),
+      emailVerified: Boolean(req.verified),
+      supabaseUserId: req.verified?.id || '',
       userAgent: (req.get('user-agent') || '').slice(0, 300),
     });
+
+    // Deliberately not awaited: the request is already saved, so a Resend
+    // outage must not turn a captured lead into a 500 for the visitor.
+    notifyNewContact({
+      email: clean,
+      phone: String(phone).trim().slice(0, 40),
+      message: String(message).trim(),
+      verified: Boolean(req.verified),
+    }).catch((err) => console.error('[mailer] notification failed:', err.message));
 
     res.status(201).json({ ok: true });
   })
@@ -530,4 +555,6 @@ app.listen(PORT, () => {
   console.log(`API listening on :${PORT}`);
   console.log(`Admin login: ${process.env.ADMIN_EMAIL} — via ${authMode}`);
   console.log(`Post images: ${usingCloudinary ? 'Cloudinary CDN' : 'MongoDB GridFS (set CLOUDINARY_* to switch)'}`);
+  console.log(`Contact gate: ${verificationMode}`);
+  console.log(`Notifications: ${mailMode}`);
 });

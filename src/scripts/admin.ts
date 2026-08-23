@@ -207,6 +207,7 @@ function messageRow(m: any) {
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
           <a href="mailto:${escapeHtml(m.email)}" class="font-mono text-sm text-accent-fg hover:underline">${escapeHtml(m.email)}</a>
+          ${m.emailVerified ? '<span title="Confirmed via an emailed code" class="ml-2 rounded border border-success/40 px-1.5 py-0.5 font-mono text-[0.625rem] uppercase tracking-[0.08em] text-success">verified</span>' : ''}
           <p class="mt-1 font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-fg-subtle">
             ${when}${m.phone ? ' · ' + escapeHtml(m.phone) : ''}
           </p>

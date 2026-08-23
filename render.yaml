@@ -36,3 +36,18 @@ services:
         sync: false
       - key: CLOUDINARY_FOLDER
         value: priyanshu-portfolio/posts
+      # Email verification on the public contact form. Unset means the route
+      # accepts unverified submissions — set both in production.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      # Notification mail. Unset means notifications are skipped silently.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: NOTIFY_FROM
+        sync: false
+      - key: NOTIFY_TO
+        sync: false
+      - key: ADMIN_URL
+        sync: false

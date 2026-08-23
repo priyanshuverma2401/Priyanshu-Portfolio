@@ -62,6 +62,7 @@ export const FileDoc = model('FileDoc', fileSchema);
 /**
  * A call request submitted from /contact.
  * `honeypot` is never persisted — it is checked and discarded at the route.
+ * `email` is copied from the verified Supabase token, never from the body.
  */
 const contactSchema = new Schema(
   {
@@ -74,6 +75,10 @@ const contactSchema = new Schema(
       default: 'new',
       index: true,
     },
+    // Set when Supabase confirmed a one-time code sent to this address.
+    // Rows created before the gate existed stay false rather than lying.
+    emailVerified: { type: Boolean, default: false },
+    supabaseUserId: { type: String, default: '' },
     userAgent: { type: String, default: '' },
   },
   { timestamps: true }
